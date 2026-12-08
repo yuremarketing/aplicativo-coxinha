@@ -16,10 +16,12 @@ public class OrderValidationChain {
         OrderValidator userValidator = new UserExistsValidator(userRepository);
         OrderValidator itemsValidator = new ItemsNotEmptyValidator();
         OrderValidator activeProductsValidator = new ActiveProductsValidator(productRepository);
+        OrderValidator creditLimitValidator = new CreditLimitValidator();
 
         userValidator
                 .linkWith(itemsValidator)
-                .linkWith(activeProductsValidator);
+                .linkWith(activeProductsValidator)
+                .linkWith(creditLimitValidator);
 
         this.firstValidator = userValidator;
     }

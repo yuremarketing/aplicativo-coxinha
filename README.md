@@ -11,8 +11,8 @@ O objetivo do projeto é demonstrar, em um domínio real de e-commerce/delivery,
 | Padrão | Categoria | Implementação no Projeto | Papel |
 | :--- | :--- | :--- | :--- |
 | **Singleton** | Criacional | [`DeliveryPricingConfig`](src/main/java/com/coxinha/app/pattern/singleton/DeliveryPricingConfig.java) + Beans Spring (`@Service`, `@Component`, `@Repository`) | Centraliza regras globais de frete, taxa e desconto em uma única instância thread-safe (Bill Pugh Holder) e aproveita o escopo singleton padrão do container Spring. |
-| **Strategy** | Comportamental | [`PaymentStrategy`](src/main/java/com/coxinha/app/pattern/strategy/PaymentStrategy.java), [`PixPaymentStrategy`](src/main/java/com/coxinha/app/pattern/strategy/PixPaymentStrategy.java), [`CreditCardPaymentStrategy`](src/main/java/com/coxinha/app/pattern/strategy/CreditCardPaymentStrategy.java), [`CashPaymentStrategy`](src/main/java/com/coxinha/app/pattern/strategy/CashPaymentStrategy.java), [`PaymentStrategyFactory`](src/main/java/com/coxinha/app/pattern/strategy/PaymentStrategyFactory.java) | Encapsula as regras de cálculo de cada forma de pagamento (`PIX`: 5% de desconto, `CREDIT_CARD`: 3% de taxa, `CASH`: sem acréscimo/desconto), selecionadas dinamicamente sem `if/else`. |
-| **Chain of Responsibility** | Comportamental | [`OrderValidator`](src/main/java/com/coxinha/app/pattern/chain/OrderValidator.java), [`UserExistsValidator`](src/main/java/com/coxinha/app/pattern/chain/UserExistsValidator.java), [`ItemsNotEmptyValidator`](src/main/java/com/coxinha/app/pattern/chain/ItemsNotEmptyValidator.java), [`ActiveProductsValidator`](src/main/java/com/coxinha/app/pattern/chain/ActiveProductsValidator.java), [`OrderValidationChain`](src/main/java/com/coxinha/app/pattern/chain/OrderValidationChain.java) | Encadeia validações independentes antes de confirmar o pedido (existência do cliente, itens válidos, produtos ativos). |
+| **Strategy** | Comportamental | [`PaymentStrategy`](src/main/java/com/coxinha/app/pattern/strategy/PaymentStrategy.java), [`PixPaymentStrategy`](src/main/java/com/coxinha/app/pattern/strategy/PixPaymentStrategy.java), [`CreditCardPaymentStrategy`](src/main/java/com/coxinha/app/pattern/strategy/CreditCardPaymentStrategy.java), [`CashPaymentStrategy`](src/main/java/com/coxinha/app/pattern/strategy/CashPaymentStrategy.java), [`CadernetaPenduraPaymentStrategy`](src/main/java/com/coxinha/app/pattern/strategy/CadernetaPenduraPaymentStrategy.java), [`PaymentStrategyFactory`](src/main/java/com/coxinha/app/pattern/strategy/PaymentStrategyFactory.java) | Encapsula as regras de cálculo de cada forma de pagamento (`PIX`: 5% de desconto, `CREDIT_CARD`: 3% de taxa, `CASH`: 0%, `CADERNETA_PENDURA`: crédito local na caderneta), selecionadas dinamicamente sem `if/else`. |
+| **Chain of Responsibility** | Comportamental | [`OrderValidator`](src/main/java/com/coxinha/app/pattern/chain/OrderValidator.java), [`UserExistsValidator`](src/main/java/com/coxinha/app/pattern/chain/UserExistsValidator.java), [`ItemsNotEmptyValidator`](src/main/java/com/coxinha/app/pattern/chain/ItemsNotEmptyValidator.java), [`ActiveProductsValidator`](src/main/java/com/coxinha/app/pattern/chain/ActiveProductsValidator.java), [`CreditLimitValidator`](src/main/java/com/coxinha/app/pattern/chain/CreditLimitValidator.java), [`OrderValidationChain`](src/main/java/com/coxinha/app/pattern/chain/OrderValidationChain.java) | Encadeia validações independentes antes de confirmar o pedido (existência do cliente, itens válidos, produtos ativos e limite disponível na Caderneta de Pendura). |
 | **Facade** | Estrutural | [`OrderCheckoutFacade`](src/main/java/com/coxinha/app/pattern/facade/OrderCheckoutFacade.java) | Oferece uma interface única (`checkout`) para o `OrderController`, escondendo a orquestração entre validações, precificação, estratégia de pagamento, persistência e disparo de eventos. |
 | **Observer** | Comportamental | [`OrderConfirmedEvent`](src/main/java/com/coxinha/app/pattern/observer/OrderConfirmedEvent.java), [`KitchenNotificationListener`](src/main/java/com/coxinha/app/pattern/observer/KitchenNotificationListener.java), [`OrderAuditLogListener`](src/main/java/com/coxinha/app/pattern/observer/OrderAuditLogListener.java) | Publica eventos de domínio via `ApplicationEventPublisher` e notifica múltiplos observadores (`@EventListener`) de forma desacoplada (fila de preparo da cozinha e trilha de auditoria). |
 
@@ -24,12 +24,14 @@ OrderController
          ├── 1. OrderValidationChain (Chain of Responsibility)
          │       ├── UserExistsValidator
          │       ├── ItemsNotEmptyValidator
-         │       └── ActiveProductsValidator
+         │       ├── ActiveProductsValidator
+         │       └── CreditLimitValidator (Caderneta de Pendura)
          ├── 2. DeliveryPricingConfig.getInstance() (Singleton)
          ├── 3. PaymentStrategyFactory -> PaymentStrategy (Strategy)
          │       ├── PixPaymentStrategy (-5%)
          │       ├── CreditCardPaymentStrategy (+3%)
-         │       └── CashPaymentStrategy (0%)
+         │       ├── CashPaymentStrategy (0%)
+         │       └── CadernetaPenduraPaymentStrategy (0%, lança no saldo)
          ├── 4. OrderRepository.save(order)
          └── 5. ApplicationEventPublisher.publishEvent(OrderConfirmedEvent) (Observer)
                  ├── KitchenNotificationListener (@EventListener)
@@ -94,6 +96,30 @@ curl -X POST http://localhost:8080/api/orders \
       { "productId": 5, "quantity": 1 }
     ]
   }'
+```
+
+### Caderneta de Pendura (ajustar limite, comprar na pendura e quitar saldo)
+```bash
+# Ajustar limite de crédito do cliente
+curl -X PATCH http://localhost:8080/api/users/1/credit-limit \
+  -H "Content-Type: application/json" \
+  -d '{ "creditLimit": 150.00 }'
+
+# Criar pedido na Caderneta de Pendura
+curl -X POST http://localhost:8080/api/orders \
+  -H "Content-Type: application/json" \
+  -d '{
+    "userId": 1,
+    "paymentMethod": "CADERNETA_PENDURA",
+    "items": [
+      { "productId": 4, "quantity": 1 }
+    ]
+  }'
+
+# Registrar pagamento/quitação parcial ou total
+curl -X POST http://localhost:8080/api/users/1/pendura/settle \
+  -H "Content-Type: application/json" \
+  -d '{ "amount": 20.00 }'
 ```
 
 ---

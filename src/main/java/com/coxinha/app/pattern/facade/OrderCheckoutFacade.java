@@ -7,7 +7,9 @@ import com.coxinha.app.exception.ResourceNotFoundException;
 import com.coxinha.app.model.Order;
 import com.coxinha.app.model.OrderItem;
 import com.coxinha.app.model.OrderStatus;
+import com.coxinha.app.model.PaymentMethod;
 import com.coxinha.app.model.Product;
+import com.coxinha.app.model.User;
 import com.coxinha.app.pattern.chain.OrderValidationChain;
 import com.coxinha.app.pattern.chain.OrderValidationContext;
 import com.coxinha.app.pattern.observer.OrderConfirmedEvent;
@@ -16,11 +18,13 @@ import com.coxinha.app.pattern.strategy.PaymentResult;
 import com.coxinha.app.pattern.strategy.PaymentStrategy;
 import com.coxinha.app.pattern.strategy.PaymentStrategyFactory;
 import com.coxinha.app.repository.OrderRepository;
+import com.coxinha.app.repository.UserRepository;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 
 /**
@@ -37,17 +41,20 @@ public class OrderCheckoutFacade {
     private final OrderValidationChain validationChain;
     private final PaymentStrategyFactory paymentStrategyFactory;
     private final OrderRepository orderRepository;
+    private final UserRepository userRepository;
     private final ApplicationEventPublisher eventPublisher;
 
     public OrderCheckoutFacade(
             OrderValidationChain validationChain,
             PaymentStrategyFactory paymentStrategyFactory,
             OrderRepository orderRepository,
+            UserRepository userRepository,
             ApplicationEventPublisher eventPublisher
     ) {
         this.validationChain = validationChain;
         this.paymentStrategyFactory = paymentStrategyFactory;
         this.orderRepository = orderRepository;
+        this.userRepository = userRepository;
         this.eventPublisher = eventPublisher;
     }
 
@@ -90,7 +97,17 @@ public class OrderCheckoutFacade {
         order.setTotal(paymentResult.total());
         order.setPaymentSummary(paymentResult.summary());
 
-        // 5. Persiste o pedido e notifica observadores (Observer / Spring Events)
+        // 5. Atualiza saldo da Caderneta de Pendura na mesma transação, se aplicável
+        if (request.paymentMethod() == PaymentMethod.CADERNETA_PENDURA) {
+            User user = context.getUser();
+            BigDecimal currentBalance = user.getPendingBalance() != null
+                    ? user.getPendingBalance()
+                    : BigDecimal.ZERO;
+            user.setPendingBalance(currentBalance.add(paymentResult.total()).setScale(2, RoundingMode.HALF_UP));
+            userRepository.save(user);
+        }
+
+        // 6. Persiste o pedido e notifica observadores (Observer / Spring Events)
         Order savedOrder = orderRepository.save(order);
         OrderResponse response = OrderResponse.from(savedOrder);
         eventPublisher.publishEvent(OrderConfirmedEvent.from(response));

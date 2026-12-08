@@ -11,7 +11,7 @@ public record CreateOrderRequest(
         @NotNull(message = "userId é obrigatório")
         Long userId,
 
-        @NotNull(message = "paymentMethod é obrigatório (PIX, CREDIT_CARD ou CASH)")
+        @NotNull(message = "paymentMethod é obrigatório (PIX, CREDIT_CARD, CASH ou CADERNETA_PENDURA)")
         PaymentMethod paymentMethod,
 
         @NotEmpty(message = "O pedido deve conter pelo menos um item")
