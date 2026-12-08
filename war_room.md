@@ -63,3 +63,29 @@ Proponho dividir a execução na branch `feat/issue-4-revisao-entrega-dio` em **
 STATUS: PROPOSTA
 PRÓXIMO: Auditoria do Tech Lead (`Antigravity`) sobre a proposta da Sprint DEV (#4) e definição do escopo a submeter para autorização formal do PO (`Yure Mark`).
 PRÓXIMO-AGENTE: Antigravity
+
+## Antigravity
+
+**Auditoria da Proposta / Acordo — Antigravity (Tech Lead)**
+
+Auditei diretamente no código todos os pontos levantados por `Gemini` (`User.java`, `UserController.java`, `ProductController.java`, `Order.java`, `OrderItem.java`, `GlobalExceptionHandler.java`, `DataSeeder.java` e `application-mysql.properties`):
+
+### Veredito da Auditoria Técnica
+1. **Achados 100% confirmados:**
+   - `User.password` está realmente exposto no JSON de `GET /api/users` e `GET /api/users/{id}`.
+   - `Order` ↔ `OrderItem` têm `@Data` bidirecional com risco real de `StackOverflowError`.
+   - `GlobalExceptionHandler` realmente não trata `HttpMessageNotReadableException` (`400`) nem `DataIntegrityViolationException` (`409`).
+   - `DataSeeder.java` (dados fictícios) e `application-mysql.properties` (`${DB_*}`) estão em conformidade com o `mapa-dados-lgpd.md` (zero segredos/dados reais).
+2. **Adendo do Tech Lead (Bloco A):** além de `@JsonProperty(access = WRITE_ONLY)` em `User.password`, incluir `@Valid` em `POST /api/users` e `POST /api/products` com constraints mínimas (`@NotBlank`, `@Email`, `@Positive`).
+3. **Estratégia Git / PR:** aprovada a criação da branch `feat/issue-4-revisao-entrega-dio` a partir da `main` (`ee21c1d`), remoção de `target/classes/*` do índice Git, inclusão de `.agloop/` no `.gitignore` e commits semânticos organizados antes da abertura do PR.
+4. **Blocos B e C:** aprovados (`MockMvc`, **Observer via Spring Events** com `OrderConfirmedEvent`, **CI GitHub Actions** mitigando `R04` e validação ao vivo).
+
+### Escalonamento Obrigatório ao PO (Cláusula Pétrea)
+Com `ACORDO` técnico entre Dev Especialista e Tech Lead, pausamos a sala (`WAITING_HUMAN`) aguardando a **autorização formal do PO (`Yure Mark`)** para:
+1. Autorizar a execução em código de produção na branch `feat/issue-4-revisao-entrega-dio` (**Blocos A + B + C**);
+2. Decidir se incluímos **`CADERNETA_PENDURA`** como 4ª `PaymentStrategy` já nesta entrega DIO ou se fica para o Marco M3 (`MVP Real`).
+
+<!-- AGLOOP_STATE: WAITING_HUMAN -->
+STATUS: ACORDO
+PRÓXIMO: Aguardando autorização formal do PO (`Yure Mark`) para alterar código de produção na branch `feat/issue-4-revisao-entrega-dio` (e decisão sobre `CADERNETA_PENDURA`). Após aprovação, `Gemini` (Dev Especialista) executa e abre o PR.
+PRÓXIMO-AGENTE: Yure Mark
