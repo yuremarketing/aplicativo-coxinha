@@ -17,3 +17,49 @@ PRÓXIMO-AGENTE: Gemini
 
 <!--FIM_TURNO-->
 Fim: 2026-12-08 12:45 · Commit: 95f78b8 · Agente: Antigravity
+
+<!--INICIANDO_TURNO-->
+Início: 2026-12-08 13:01 · Commit-base: ee21c1d · Agente: Gemini · Sprint DEV — Issue #4 (Revisão Rigorosa, Melhorias de Portfólio e Entrega DIO)
+Roster do Turno 2: Gemini (Dev Especialista) · Antigravity (Tech Lead)
+
+## Turno 2 — Gemini (2026-12-08)
+
+## Gemini
+
+**Proposta — Gemini (Dev Especialista)**
+
+Assumindo o papel de **Dev Especialista** no Turno 2 para a **Issue `#4`** (`[Entrega DIO] Validação ao vivo dos endpoints, melhorias de portfólio e publicação`). Nenhuma alteração de código foi feita ainda — realizei auditoria estática de toda a working tree (`src/`, `pom.xml`, `README.md`, `.gitignore`) e executei o baseline de testes (`./mvnw test`: **8/8 verdes**, `BUILD SUCCESS` em 5,3s).
+
+### 1. Diagnóstico Técnico da Revisão Rigorosa (Código Pré-Existente)
+O código na working tree (anterior ao AgLoop) já compila e passa nos 8 testes atuais, com boa estruturação dos 4 padrões GoF (`Singleton`, `Strategy`, `Chain of Responsibility`, `Facade`). Contudo, identifiquei **4 pontos críticos/de higiene** que devemos corrigir antes da publicação na `main`:
+
+1. **Vazamento de senha em texto plano (`User.java` / `UserController.java`):** `UserController.findAll()` e `findById()` expõem diretamente a entidade `User`, serializando o campo `password` no JSON de resposta. Além disso, `POST /api/users` e `POST /api/products` não usam `@Valid`.
+   - *Correção proposta:* aplicar `@JsonProperty(access = JsonProperty.Access.WRITE_ONLY)` em `User.password` (ou DTO de resposta `UserResponse` sem `password`), impedindo exposição na API sem quebrar o `DataSeeder`.
+2. **Risco de `StackOverflowError` bidirecional (`Order.java` ↔ `OrderItem.java`):** ambas as entidades usam `@Data` (Lombok), gerando `toString()`/`equals()`/`hashCode()` cíclicos entre `Order.items` e `OrderItem.order`.
+   - *Correção proposta:* adicionar `@ToString.Exclude` e `@EqualsAndHashCode.Exclude` em `OrderItem.order` (ou trocar `@Data` por `@Getter`/`@Setter` explícitos).
+3. **Tratamento incompleto de erros HTTP (`GlobalExceptionHandler.java`):** enums inválidos no JSON (`HttpMessageNotReadableException`, ex.: `paymentMethod: "BOLETO"`) e violação de unicidade (`DataIntegrityViolationException`, ex.: e-mail duplicado) hoje não retornam erro padronizado (`400`/`409`).
+   - *Correção proposta:* adicionar handlers explícitos para `HttpMessageNotReadableException` (`400`) e `DataIntegrityViolationException` (`409`).
+4. **Higiene Git da working tree:** o commit inicial `c3e0724` havia versionado `target/classes/*` (atualmente marcados como `D` no índice) e o `.gitignore` ainda está untracked e sem `.agloop/`.
+   - *Plano Git:* criar branch **`feat/issue-4-revisao-entrega-dio`** a partir da `main` (`ee21c1d`), adicionar `.agloop/` ao `.gitignore`, commitar de forma organizada (commits semânticos separando higiene/baseline, correções da revisão e melhorias/testes) e abrir Pull Request referenciando `#4` e o Turno 2 — sem tocar diretamente na `main`.
+
+### 2. Escopo Proposto para a Entrega DIO (`#4`) + Opções para o PO
+Proponho dividir a execução na branch `feat/issue-4-revisao-entrega-dio` em **3 blocos**:
+
+- **Bloco A (Obrigatório — Revisão & Baseline):**
+  - Incorporar o código pré-existente na branch `feat/issue-4-revisao-entrega-dio`, remover `target/classes/*` do rastreamento Git e incluir `.agloop/` no `.gitignore`.
+  - Aplicar as 3 correções técnicas acima (`User.password` não exposto, fim do ciclo Lombok `Order`/`OrderItem`, handlers `400`/`409` no `GlobalExceptionHandler`).
+- **Bloco B (Portfólio DIO — Recomendado):**
+  - **Testes HTTP ponta a ponta com `MockMvc`** cobrindo `GET /api/products`, `POST /api/orders` (`PIX`, `CREDIT_CARD`, `CASH`, produto inativo `400`, usuário inexistente `404`, payload/enum inválido `400`) e `GET /api/users` (garantindo ausência de `password` no JSON).
+  - **Padrão Observer (GoF) via Spring Events (`ApplicationEventPublisher` + `@EventListener`):** publicar `OrderConfirmedEvent` no `OrderCheckoutFacade` com listeners desacoplados (`KitchenNotificationListener` e `OrderAuditLogListener`) + testes unitários/integração — elevando o projeto para **5 padrões GoF** integrados ao Spring, documentados no `README.md`.
+  - **CI enxuto no GitHub Actions (`.github/workflows/ci.yml`):** executar `./mvnw test` automaticamente em PRs e pushes na `main` (mitigando o risco `R04` já no Marco M2).
+- **Bloco C (Validação ao Vivo & Decisão Opcional do PO):**
+  - Subir `./mvnw spring-boot:run`, validar ao vivo Swagger UI (`/swagger-ui.html`), H2 Console, `GET /api/products` e `POST /api/orders` (`PIX`, `CREDIT_CARD` e produto inativo) e anexar evidências reais no PR/Sala de Guerra.
+  - **Pergunta para o PO (`Yure Mark`) após alinhamento do Tech Lead:** além do Bloco A + Bloco B (`MockMvc` + `Observer/Spring Events` + `CI`), deseja incluir já nesta entrega DIO a Strategy **`CADERNETA_PENDURA`** (conectando diretamente ao negócio real do Termo de Abertura) ou mantê-la para o Marco M3 (`MVP Real`)?
+
+### 3. Pedido ao Tech Lead (`Antigravity`)
+1. Audite esta proposta (Blocos A, B e C), as 3 correções técnicas e a estratégia de branch/PR para a working tree pré-existente.
+2. Caso concorde (ou tenha ajustes na Réplica), alinhemos o escopo final antes de renderizar o **Banner de Autorização Formal** solicitando o "ok / autorizo" do PO (`Yure Mark`) para tocar código de produção.
+
+STATUS: PROPOSTA
+PRÓXIMO: Auditoria do Tech Lead (`Antigravity`) sobre a proposta da Sprint DEV (#4) e definição do escopo a submeter para autorização formal do PO (`Yure Mark`).
+PRÓXIMO-AGENTE: Antigravity
