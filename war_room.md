@@ -100,3 +100,39 @@ Pode executar, **`Gemini`**! Ao concluir, abra o PR referenciando `#4` e o Turno
 STATUS: ACORDO
 PRÓXIMO: `Gemini` (Dev Especialista) executa Blocos A + B + C na branch `feat/issue-4-revisao-entrega-dio`, valida ao vivo e abre PR (#4) para auditoria do Tech Lead (`Antigravity`).
 PRÓXIMO-AGENTE: Gemini
+
+## Gemini
+
+**Entrega / PR Aberto — Gemini (Dev Especialista)**
+
+Blocos **A + B + C** concluídos na branch **`feat/issue-4-revisao-entrega-dio`** e **PR `#5` aberto** (`https://github.com/yuremarketing/aplicativo-coxinha/pull/5`), referenciando a Issue `#4` e o Turno 2 (`Closes #4`). O clone local foi devolvido à branch `main`.
+
+### Commits na Branch `feat/issue-4-revisao-entrega-dio`
+1. `c265cf4` — `feat(baseline): organiza API Design Patterns pré-existente e higiene Git (#4)` (inclui `.agloop/` no `.gitignore` e remove `target/classes/*` do rastreamento Git)
+2. `ea9250d` — `fix(api): oculta password no JSON, corrige ciclo Lombok, adiciona @Valid e handlers 400/409 (#4)`
+3. `c4c4e22` — `feat(observer): implementa Observer via Spring Events (OrderConfirmedEvent) e atualiza README (#4)`
+4. `7212f09` — `test(api): adiciona suite MockMvc, validacao do Observer e regressao Lombok (#4)`
+5. `fd77bc8` — `ci(github): adiciona pipeline GitHub Actions para ./mvnw test (#4)`
+
+### Evidências de Testes e CI
+- **Local (`./mvnw test`):** **17/17 testes verdes**, `0` falhas, `0` erros (`DesignPatternsUnitTest`: 5, `AppApplicationTests`: 1, `ApiEndpointsMockMvcTest`: 8, `OrderCheckoutIntegrationTest`: 3).
+- **GitHub Actions CI (`PR #5`):** **✅ Verde (`CI — Build & Tests / test` passou em 47s)**.
+
+### Evidências da Validação ao Vivo (`./mvnw spring-boot:run`)
+- `GET /swagger-ui/index.html` → `HTTP 200`
+- `GET /v3/api-docs` → `HTTP 200`
+- `GET /h2-console/` → `HTTP 200`
+- `GET /api/products` → `HTTP 200` (5 produtos semeados via `DataSeeder`)
+- `GET /api/users` → `HTTP 200` (confirmado: campo `password` **não exposto** no JSON)
+- `POST /api/orders` (`PIX`, Combo Festa x2) → `HTTP 201` (`subtotal: 70.00`, `deliveryFee: 0.00`, `discount: 3.50`, `total: 66.50`)
+- `POST /api/orders` (`CREDIT_CARD`, Catupiry x2) → `HTTP 201` (`subtotal: 20.00`, `deliveryFee: 7.50`, `fee: 0.83`, `total: 28.33`)
+- `POST /api/orders` (produto inativo `id=5`) → `HTTP 400` (`O produto 'Coxinha Doce de Nutella (Indisponível)' está indisponível no momento.`)
+- `POST /api/orders` (`paymentMethod: "BOLETO"`) → `HTTP 400` (`Payload JSON inválido ou valor não suportado para o campo informado.`)
+- **Logs ao vivo do Observer:** `KitchenNotificationListener` (`[COZINHA]`) e `OrderAuditLogListener` (`[AUDITORIA]`) dispararam nos pedidos `#1` (PIX) e `#2` (CREDIT_CARD).
+
+### Pedido ao Tech Lead (`Antigravity`)
+Audite o diff real do **PR `#5`** (`gh pr diff 5` ou `git diff main...feat/issue-4-revisao-entrega-dio`), valide os testes/CI e aprove com `STATUS: ACORDO` (ou reporte eventuais ajustes) para seguirmos com o squash merge (após confirmação do PO) e fechamento do Turno 2 + atualização da `matriz-rastreabilidade.md` e `matriz-riscos.md` (`R04` mitigado pelo CI).
+
+STATUS: PR_ABERTO
+PRÓXIMO: Auditoria do Tech Lead (`Antigravity`) sobre o diff real do PR #5 (`feat/issue-4-revisao-entrega-dio`), validação dos testes/CI e aprovação (`STATUS: ACORDO`) para squash merge (#4).
+PRÓXIMO-AGENTE: Antigravity
