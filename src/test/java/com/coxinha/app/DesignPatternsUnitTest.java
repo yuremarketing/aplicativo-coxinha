@@ -1,5 +1,9 @@
 package com.coxinha.app;
 
+import com.coxinha.app.model.Order;
+import com.coxinha.app.model.OrderItem;
+import com.coxinha.app.model.PaymentMethod;
+import com.coxinha.app.model.Product;
 import com.coxinha.app.pattern.singleton.DeliveryPricingConfig;
 import com.coxinha.app.pattern.strategy.CashPaymentStrategy;
 import com.coxinha.app.pattern.strategy.CreditCardPaymentStrategy;
@@ -51,5 +55,33 @@ class DesignPatternsUnitTest {
         assertEquals(new BigDecimal("0.00"), result.discount());
         assertEquals(new BigDecimal("0.00"), result.fee());
         assertEquals(new BigDecimal("57.50"), result.total());
+    }
+
+    @Test
+    void orderAndOrderItemBidirectionalLinkShouldNotCauseStackOverflow() {
+        Product product = Product.builder()
+                .id(1L)
+                .name("Coxinha Tradicional")
+                .price(new BigDecimal("8.50"))
+                .build();
+
+        Order order = Order.builder()
+                .id(10L)
+                .paymentMethod(PaymentMethod.PIX)
+                .build();
+
+        OrderItem item = OrderItem.builder()
+                .id(100L)
+                .product(product)
+                .quantity(2)
+                .unitPrice(product.getPrice())
+                .build();
+
+        order.addItem(item);
+
+        assertDoesNotThrow(order::toString);
+        assertDoesNotThrow(order::hashCode);
+        assertDoesNotThrow(item::toString);
+        assertDoesNotThrow(item::hashCode);
     }
 }
