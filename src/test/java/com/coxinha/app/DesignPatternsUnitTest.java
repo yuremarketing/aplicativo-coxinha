@@ -5,6 +5,7 @@ import com.coxinha.app.dto.OrderItemRequest;
 import com.coxinha.app.exception.BusinessException;
 import com.coxinha.app.model.Order;
 import com.coxinha.app.model.OrderItem;
+import com.coxinha.app.model.OrderStatus;
 import com.coxinha.app.model.PaymentMethod;
 import com.coxinha.app.model.Product;
 import com.coxinha.app.model.User;
@@ -134,5 +135,27 @@ class DesignPatternsUnitTest {
 
         CreditLimitValidator validator = new CreditLimitValidator();
         assertThrows(BusinessException.class, () -> validator.validate(context));
+    }
+
+    @Test
+    void orderStatusStateMachineShouldEnforceValidTransitionsOnly() {
+        assertTrue(OrderStatus.CREATED.canTransitionTo(OrderStatus.CONFIRMED));
+        assertTrue(OrderStatus.CREATED.canTransitionTo(OrderStatus.CANCELLED));
+        assertFalse(OrderStatus.CREATED.canTransitionTo(OrderStatus.DELIVERED));
+
+        assertTrue(OrderStatus.CONFIRMED.canTransitionTo(OrderStatus.PREPARING));
+        assertTrue(OrderStatus.CONFIRMED.canTransitionTo(OrderStatus.CANCELLED));
+        assertFalse(OrderStatus.CONFIRMED.canTransitionTo(OrderStatus.OUT_FOR_DELIVERY));
+
+        assertTrue(OrderStatus.PREPARING.canTransitionTo(OrderStatus.OUT_FOR_DELIVERY));
+        assertTrue(OrderStatus.PREPARING.canTransitionTo(OrderStatus.CANCELLED));
+        assertFalse(OrderStatus.PREPARING.canTransitionTo(OrderStatus.DELIVERED));
+
+        assertTrue(OrderStatus.OUT_FOR_DELIVERY.canTransitionTo(OrderStatus.DELIVERED));
+        assertFalse(OrderStatus.OUT_FOR_DELIVERY.canTransitionTo(OrderStatus.CANCELLED));
+
+        assertFalse(OrderStatus.DELIVERED.canTransitionTo(OrderStatus.CANCELLED));
+        assertFalse(OrderStatus.CANCELLED.canTransitionTo(OrderStatus.CONFIRMED));
+        assertFalse(OrderStatus.CONFIRMED.canTransitionTo(null));
     }
 }
