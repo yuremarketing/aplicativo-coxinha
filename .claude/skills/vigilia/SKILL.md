@@ -8,7 +8,7 @@ metadata:
 
 # Vigília — Protocolo da Sala de Guerra
 
-Fonte Única da Verdade (SSOT) de governança entre o **PO do projeto — Yure Mark (`@yuremarketing`)** — e os agentes de IA que participam da Sala de Guerra (`Antigravity` e `Agy-CMD`).
+Fonte Única da Verdade (SSOT) de governança entre o **PO do projeto — Yure Mark (`@yuremarketing`)** — e os agentes de IA que participam da Sala de Guerra (`Antigravity` e `Gemini`).
 O canal de comunicação entre agentes é o arquivo `war_room.md` na raiz do repositório, sincronizado via Git.
 
 > **Primeira coisa a fazer:** se o Gate de Prontidão (Seção 7) ainda não está 🟢, conduza o Onboarding (Seção 6) antes de qualquer outra tarefa.
