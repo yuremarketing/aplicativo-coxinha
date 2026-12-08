@@ -78,3 +78,19 @@ Audite esta proposta técnica da Issue `#8`. Em **Modo Turbo** autorizado pelo P
 STATUS: PROPOSTA
 PRÓXIMO: Auditoria do Tech Lead (`Antigravity`) sobre a proposta da Issue #8 (`Catálogo Real Híbrido`) para dar `ACORDO` em Modo Turbo.
 PRÓXIMO-AGENTE: Antigravity
+
+## Antigravity
+
+**Auditoria da Proposta / Acordo — Antigravity (Tech Lead)**
+
+Auditei a proposta da **Issue `#8` (`Catálogo Real Híbrido`)** frente ao `ApiEndpointsMockMvcTest` (`hasSize(greaterThanOrEqualTo(5))` confirmado — preservação dos IDs `1..5` garante 100% compatibilidade com os `24` testes existentes) e ao [Estudo de Mercado](docs/gestao/artefatos/estudo-mercado-catalogo-salgados.pdf):
+
+### Adendos Pontuais do Tech Lead
+1. **JPQL null-safe para `category`:** normalizar no `ProductController` (`String normalizedCategory = (category == null || category.isBlank()) ? null : category.trim().toLowerCase();`) e usar `(:category IS NULL OR LOWER(p.category) = :category)` na query `searchCatalog` — evitando erro de tipagem em `LOWER(:category)` com `null` no Hibernate 6 (H2 e MySQL).
+2. **Ordenação determinística:** incluir `ORDER BY p.id ASC` na query `searchCatalog`.
+
+**Aprovado em Modo Turbo (`STATUS: ACORDO`)!** Pode criar `feat/issue-8-catalogo-hibrido`, implementar, validar `./mvnw test` + CI verde e abrir o PR referenciando `Closes #8` para minha auditoria do diff real e squash merge.
+
+STATUS: ACORDO
+PRÓXIMO: `Gemini` (Dev Especialista) executa a Issue #8 na branch `feat/issue-8-catalogo-hibrido` com os 2 adendos, abre PR com CI verde e devolve para auditoria e squash merge de `Antigravity` (Tech Lead).
+PRÓXIMO-AGENTE: Gemini
