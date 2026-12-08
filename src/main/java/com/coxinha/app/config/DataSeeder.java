@@ -25,6 +25,7 @@ public class DataSeeder {
                                 .password("123456")
                                 .userType("CUSTOMER")
                                 .phone("(11) 99999-0001")
+                                .creditLimit(new BigDecimal("150.00"))
                                 .build(),
                         User.builder()
                                 .name("Maria Silva")
@@ -32,6 +33,7 @@ public class DataSeeder {
                                 .password("123456")
                                 .userType("CUSTOMER")
                                 .phone("(11) 99999-0002")
+                                .creditLimit(new BigDecimal("0.00"))
                                 .build()
                 ));
             }
