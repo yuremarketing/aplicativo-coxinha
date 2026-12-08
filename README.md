@@ -1,0 +1,103 @@
+# Coxinha Delivery API — Design Patterns com Java & Spring Boot
+
+API REST de delivery de coxinhas desenvolvida em **Java 17 + Spring Boot 3.5** para o desafio **Design Patterns com Java: Dos Clássicos (GoF) ao Spring Framework** da DIO.
+
+O objetivo do projeto é demonstrar, em um domínio real de e-commerce/delivery, como **Padrões de Projeto clássicos (GoF)** trabalham em conjunto com os recursos nativos do **Spring Framework**.
+
+---
+
+## Padrões de Projeto Aplicados
+
+| Padrão | Categoria | Implementação no Projeto | Papel |
+| :--- | :--- | :--- | :--- |
+| **Singleton** | Criacional | [`DeliveryPricingConfig`](src/main/java/com/coxinha/app/pattern/singleton/DeliveryPricingConfig.java) + Beans Spring (`@Service`, `@Component`, `@Repository`) | Centraliza regras globais de frete, taxa e desconto em uma única instância thread-safe (Bill Pugh Holder) e aproveita o escopo singleton padrão do container Spring. |
+| **Strategy** | Comportamental | [`PaymentStrategy`](src/main/java/com/coxinha/app/pattern/strategy/PaymentStrategy.java), [`PixPaymentStrategy`](src/main/java/com/coxinha/app/pattern/strategy/PixPaymentStrategy.java), [`CreditCardPaymentStrategy`](src/main/java/com/coxinha/app/pattern/strategy/CreditCardPaymentStrategy.java), [`CashPaymentStrategy`](src/main/java/com/coxinha/app/pattern/strategy/CashPaymentStrategy.java), [`PaymentStrategyFactory`](src/main/java/com/coxinha/app/pattern/strategy/PaymentStrategyFactory.java) | Encapsula as regras de cálculo de cada forma de pagamento (`PIX`: 5% de desconto, `CREDIT_CARD`: 3% de taxa, `CASH`: sem acréscimo/desconto), selecionadas dinamicamente sem `if/else`. |
+| **Chain of Responsibility** | Comportamental | [`OrderValidator`](src/main/java/com/coxinha/app/pattern/chain/OrderValidator.java), [`UserExistsValidator`](src/main/java/com/coxinha/app/pattern/chain/UserExistsValidator.java), [`ItemsNotEmptyValidator`](src/main/java/com/coxinha/app/pattern/chain/ItemsNotEmptyValidator.java), [`ActiveProductsValidator`](src/main/java/com/coxinha/app/pattern/chain/ActiveProductsValidator.java), [`OrderValidationChain`](src/main/java/com/coxinha/app/pattern/chain/OrderValidationChain.java) | Encadeia validações independentes antes de confirmar o pedido (existência do cliente, itens válidos, produtos ativos). |
+| **Facade** | Estrutural | [`OrderCheckoutFacade`](src/main/java/com/coxinha/app/pattern/facade/OrderCheckoutFacade.java) | Oferece uma interface única (`checkout`) para o `OrderController`, escondendo a orquestração entre validações, precificação, estratégia de pagamento e persistência. |
+
+### Fluxo de Checkout (`POST /api/orders`)
+
+```text
+OrderController
+   └── OrderCheckoutFacade (Facade)
+         ├── 1. OrderValidationChain (Chain of Responsibility)
+         │       ├── UserExistsValidator
+         │       ├── ItemsNotEmptyValidator
+         │       └── ActiveProductsValidator
+         ├── 2. DeliveryPricingConfig.getInstance() (Singleton)
+         ├── 3. PaymentStrategyFactory -> PaymentStrategy (Strategy)
+         │       ├── PixPaymentStrategy (-5%)
+         │       ├── CreditCardPaymentStrategy (+3%)
+         │       └── CashPaymentStrategy (0%)
+         └── 4. OrderRepository.save(order)
+```
+
+---
+
+## Como Executar
+
+O projeto usa **banco em memória H2** por padrão (com dados iniciais semeados automaticamente pelo `DataSeeder`), então não é necessário configurar MySQL para testar.
+
+```bash
+# Clonar e entrar no projeto
+cd aplicativo-coxinha
+
+# Rodar os testes automatizados
+./mvnw test
+
+# Iniciar a API
+./mvnw spring-boot:run
+```
+
+- **Swagger UI (Documentação interativa):** `http://localhost:8080/swagger-ui.html`
+- **Console H2:** `http://localhost:8080/h2-console` *(JDBC URL: `jdbc:h2:mem:coxinha_db`, user: `sa`, senha em branco)*
+
+> Para rodar com **MySQL**, ative o perfil `mysql` definindo as variáveis `DB_URL`, `DB_USER` e `DB_PASSWORD`:
+> ```bash
+> ./mvnw spring-boot:run -Dspring-boot.run.profiles=mysql
+> ```
+
+---
+
+## Exemplos de Requisição
+
+### Listar produtos semeados
+```bash
+curl http://localhost:8080/api/products
+```
+
+### Criar um pedido com PIX (5% de desconto + frete grátis acima de R$ 60,00)
+```bash
+curl -X POST http://localhost:8080/api/orders \
+  -H "Content-Type: application/json" \
+  -d '{
+    "userId": 1,
+    "paymentMethod": "PIX",
+    "items": [
+      { "productId": 4, "quantity": 2 }
+    ]
+  }'
+```
+
+### Testar a Chain of Responsibility (produto inativo — retorna `400 Bad Request`)
+```bash
+curl -X POST http://localhost:8080/api/orders \
+  -H "Content-Type: application/json" \
+  -d '{
+    "userId": 1,
+    "paymentMethod": "CASH",
+    "items": [
+      { "productId": 5, "quantity": 1 }
+    ]
+  }'
+```
+
+---
+
+## Tecnologias
+
+- Java 17
+- Spring Boot 3.5.7 (Web, Data JPA, Security, Validation)
+- H2 Database (padrão) & MySQL (perfil opcional)
+- Springdoc OpenAPI / Swagger UI
+- Lombok & JUnit 5
