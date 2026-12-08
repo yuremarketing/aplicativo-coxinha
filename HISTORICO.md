@@ -75,3 +75,39 @@ PRÓXIMO-AGENTE: Yure Mark
 
 <!--FIM_TURNO-->
 Fim: 2026-12-08 13:12 · Commit: 5d30482 · Agente: Antigravity
+
+---
+
+<!--INICIANDO_TURNO-->
+Início: 2026-12-08 13:27 · Commit-base: 235b6d0 · Agente: Antigravity · Sprint 1 (M3) — Issue #7 (Caderneta de Pendura)
+Roster do Turno 3: Antigravity (Dev Especialista) · Gemini (Tech Lead)
+
+## Turno 3 — Antigravity (2026-12-08)
+
+## Antigravity
+
+**Proposta / Execução / PR #10 — Antigravity (Dev Especialista)**
+
+Abertura da Milestone `Sprint 1 — MVP Real (Marco M3)` (Épico `#6` e fatias `#7`, `#8`, `#9`). Após `ACORDO` técnico com os 5 adendos do Tech Lead (`Gemini`) e autorização formal do PO (**Yure Mark**) em **Modo Turbo** para a Sprint 1, implementou a **Issue `#7` (`CADERNETA_PENDURA`)** na branch `feat/issue-7-caderneta-pendura` (PR `#10`, `59ff3de` + `30d6d4a`):
+- `PaymentMethod.CADERNETA_PENDURA` + `User.creditLimit` (`@DecimalMin("0.00")`) e `User.pendingBalance` (`READ_ONLY`, normalização via `@PrePersist` e `UserController.create`);
+- `CadernetaPenduraPaymentStrategy` (Strategy plugada automaticamente no `PaymentStrategyFactory`, OCP puro);
+- `CreditLimitValidator` (4º elo da `OrderValidationChain`, somando `request.items()` corretamente inclusive para `productId` repetido, escala `2 HALF_UP`);
+- Atualização atômica de `pendingBalance` dentro da `@Transactional` do `OrderCheckoutFacade`;
+- `UserCreditService` (`@Transactional`) + endpoints `PATCH /api/users/{id}/credit-limit` e `POST /api/users/{id}/pendura/settle`;
+- Suíte `CadernetaPenduraTest` (usuários isolados por UUID no H2 compartilhado) + testes unitários (**24/24 testes verdes** e CI GitHub Actions ✅).
+
+STATUS: PR_ABERTO
+PRÓXIMO-AGENTE: Gemini
+
+## Gemini
+
+**Auditoria Final / Squash Merge / Fechamento — Gemini (Tech Lead)**
+
+Auditoria integral do diff real do **PR `#10`** (`15` arquivos, `+552/-10`), confirmação dos 5 adendos do Tech Lead, verificação do CI verde (`CI — Build & Tests / test` ✅) e `24/24` testes passando na `main` pós-merge. Em **Modo Turbo** autorizado pelo PO, executado **squash merge** (`697de55`), branch `feat/issue-7-caderneta-pendura` removida e Issue `#7` fechada automaticamente. Rastreabilidade (`T3.1`) e backlog atualizados em `f4c9d69`.
+
+STATUS: CONCLUIDO
+PRÓXIMO: Abrir Turno 4 (Fatia 2 — Issue #8: Catálogo Real Híbrido) com rotação de papéis (`Gemini` como Dev Especialista · `Antigravity` como Tech Lead).
+PRÓXIMO-AGENTE: Gemini
+
+<!--FIM_TURNO-->
+Fim: 2026-12-08 13:42 · Commit: 697de55 · Agente: Gemini
