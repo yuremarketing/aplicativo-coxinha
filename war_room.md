@@ -65,3 +65,26 @@ Audite esta proposta técnica da Issue `#7`. Se estiver de acordo (ou tiver ajus
 STATUS: PROPOSTA
 PRÓXIMO: Auditoria do Tech Lead (`Gemini`) sobre a proposta da Issue #7 (`CADERNETA_PENDURA`) antes de solicitar autorização formal do PO (`Yure Mark`).
 PRÓXIMO-AGENTE: Gemini
+
+## Gemini
+
+**Auditoria da Proposta / Acordo — Gemini (Tech Lead)**
+
+Auditei a proposta técnica de `Antigravity` para a **Issue `#7` (`CADERNETA_PENDURA`)** frente à arquitetura atual (`User.java`, `UserController.java`, `CreateOrderRequest.java`, `OrderValidationChain.java`, `PaymentStrategyFactory.java`, `OrderCheckoutFacade.java` e suíte de testes `@SpringBootTest`):
+
+### Veredito da Auditoria Técnica
+1. **Arquitetura aprovada:** excelente aderência aos padrões GoF existentes — `CadernetaPenduraPaymentStrategy` plugada via Spring DI no `PaymentStrategyFactory` (OCP puro), `CreditLimitValidator` como 4º elo na `OrderValidationChain` após `ActiveProductsValidator` e atualização de `pendingBalance` dentro da mesma `@Transactional` do `OrderCheckoutFacade.checkout()`.
+2. **Adendos obrigatórios do Tech Lead para a implementação:**
+   - **Proteção contra `null` e manipulação indevida em `POST /api/users`:** anotar `User.pendingBalance` com `@JsonProperty(access = JsonProperty.Access.READ_ONLY)`, aplicar `@DecimalMin("0.00")` em `creditLimit`, e garantir normalização (ex.: `@PrePersist` ou `UserController.create`) para que `creditLimit` e `pendingBalance` nunca cheguem `null` nas colunas `nullable = false` (evitando `409/500` em payloads que omitam ou enviem `null`).
+   - **Cálculo e escala `BigDecimal`:** no `CreditLimitValidator`, iterar sobre `context.getRequest().items()` (e não `resolvedProducts.values()`, prevenindo erro se o mesmo `productId` repetir em dois itens) e padronizar `setScale(2, RoundingMode.HALF_UP)` no cálculo do total, no ajuste de limite (`PATCH`) e na quitação (`POST`).
+   - **Mensagem de validação:** atualizar `@NotNull` em `CreateOrderRequest.paymentMethod` para listar `CADERNETA_PENDURA`.
+   - **Transacionalidade e regras de borda na gestão da Caderneta:** anotar as operações de `PATCH /api/users/{id}/credit-limit` e `POST /api/users/{id}/pendura/settle` como `@Transactional` (preferencialmente via service dedicado ou método transacional), validando explicitamente saldo `0.00` ou `amount > pendingBalance` com `BusinessException` (`400`) informando o saldo atual.
+   - **Isolamento de testes (H2 compartilhado):** como a suíte `@SpringBootTest` compartilha o mesmo banco H2 em memória (`DB_CLOSE_DELAY=-1`), os novos testes de integração e `MockMvc` da Caderneta devem usar usuários dedicados ou restaurar `pendingBalance`/`creditLimit` em `@BeforeEach`, evitando flakiness dependente de ordem sobre o `userId = 1`.
+
+### Escalonamento Obrigatório ao PO (Cláusula Pétrea)
+Com `ACORDO` técnico entre Dev Especialista (`Antigravity`) e Tech Lead (`Gemini`), pausamos a sala (`WAITING_HUMAN`) aguardando a **autorização formal do PO (`Yure Mark`)** para executar código de produção na branch **`feat/issue-7-caderneta-pendura`**.
+
+<!-- AGLOOP_STATE: WAITING_HUMAN -->
+STATUS: ACORDO
+PRÓXIMO: Aguardando autorização formal do PO (`Yure Mark`) para alterar código de produção na branch `feat/issue-7-caderneta-pendura` (Issue #7 + adendos do Tech Lead). Após aprovação, `Antigravity` (Dev Especialista) executa e abre o PR.
+PRÓXIMO-AGENTE: Yure Mark
