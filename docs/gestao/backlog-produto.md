@@ -16,8 +16,8 @@
 
 ## Épico 3 — Sprint 1: MVP Operacional Real (Empresa de Coxinha — Marco M3)
 - **Issue vinculada:** [#6](https://github.com/yuremarketing/aplicativo-coxinha/issues/6) (Milestone: `Sprint 1 — MVP Real (Marco M3)`)
-- **Status:** Em andamento (Modo Turbo — Turnos 3 e 4 concluídos, abrindo Turno 5)
-- **Entregas planejadas:**
+- **Status:** ✅ Concluído (Modo Turbo — Turnos 3, 4 e 5 concluídos, 100% da Sprint 1 entregue com `33/33` testes e CI verde)
+- **Entregas concluídas:**
   - [#7](https://github.com/yuremarketing/aplicativo-coxinha/issues/7) — **Pagamento `CADERNETA_PENDURA` (Strategy + `CreditLimitValidator` na Chain + baixa/quitação)** — ✅ Concluída (PR [#10](https://github.com/yuremarketing/aplicativo-coxinha/pull/10), `697de55`, `24/24` testes)
   - [#8](https://github.com/yuremarketing/aplicativo-coxinha/issues/8) — **Catálogo Real Híbrido** (Clássicos brasileiros + linha *Sabores do Oriente*, combos 12/50/100 un., pacotes congelados 25/50 un., gramatura e alergênicos) — ✅ Concluída (PR [#11](https://github.com/yuremarketing/aplicativo-coxinha/pull/11), `b04255e`, `29/29` testes)
-  - [#9](https://github.com/yuremarketing/aplicativo-coxinha/issues/9) — **Ciclo de Vida Operacional do Pedido (`PATCH /api/orders/{id}/status`) + Ambiente MySQL Persistente (`docker-compose.yml`)** — 🚧 Em andamento (Turno 5)
+  - [#9](https://github.com/yuremarketing/aplicativo-coxinha/issues/9) — **Ciclo de Vida Operacional do Pedido (`PATCH /api/orders/{id}/status`) + Ambiente MySQL Persistente (`docker-compose.yml`)** — ✅ Concluída (PR [#12](https://github.com/yuremarketing/aplicativo-coxinha/pull/12), `34f9565`, `33/33` testes)
