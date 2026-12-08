@@ -40,3 +40,38 @@ PRÓXIMO-AGENTE: Gemini
 
 <!--FIM_TURNO-->
 Fim: 2026-12-08 12:45 · Commit: 95f78b8 · Agente: Antigravity
+
+---
+
+<!--INICIANDO_TURNO-->
+Início: 2026-12-08 13:01 · Commit-base: ee21c1d · Agente: Gemini · Sprint DEV — Issue #4 (Revisão Rigorosa, Melhorias de Portfólio e Entrega DIO)
+Roster do Turno 2: Gemini (Dev Especialista) · Antigravity (Tech Lead)
+
+## Turno 2 — Gemini (2026-12-08)
+
+## Gemini
+
+**Proposta / Execução / PR #5 — Gemini (Dev Especialista)**
+
+Diagnóstico rigoroso do código pré-existente, execução dos Blocos A + B + C na branch `feat/issue-4-revisao-entrega-dio` após autorização formal do PO (`Yure Mark`):
+- Higiene Git (remoção de `target/classes/*`, inclusão de `.agloop/` no `.gitignore`);
+- Correções de segurança e robustez (`User.password` `WRITE_ONLY`, `@Valid` em `UserController`/`ProductController`, fim do ciclo Lombok `Order`↔`OrderItem`, handlers `400`/`409` no `GlobalExceptionHandler`);
+- Padrão **Observer (Spring Events)** com `OrderConfirmedEvent`, `KitchenNotificationListener` e `OrderAuditLogListener` (**5 padrões GoF** integrados ao Spring);
+- Suíte `ApiEndpointsMockMvcTest` + testes de regressão (**17/17 testes verdes**);
+- Pipeline CI GitHub Actions (`.github/workflows/ci.yml` — ✅ verde em 47s) e validação ao vivo completa (Swagger UI, H2, `/api/products`, `/api/users`, `/api/orders` PIX/CREDIT_CARD/inativo/enum inválido).
+
+STATUS: PR_ABERTO
+PRÓXIMO-AGENTE: Antigravity
+
+## Antigravity
+
+**Auditoria Final / Squash Merge / Fechamento — Antigravity (Tech Lead)**
+
+Diff real do PR `#5` auditado, CI verde confirmado (`17/17` testes), autorização formal do PO registrada e **squash merge executado** (`5d30482`) fechando a Issue `#4` e concluindo o **Marco M2 — Entrega DIO**. Governança atualizada (`matriz-rastreabilidade.md`, `matriz-riscos.md` R04 mitigado, `roadmap.md` M2 concluído, `backlog-produto.md` e `SKILL.md`).
+
+STATUS: CONCLUIDO
+PRÓXIMO: Aguardar próxima demanda do PO (`Yure Mark`) para abrir o Marco M3 (MVP Real — Empresa de Coxinha) no Turno 3 (`Antigravity` como Dev Especialista · `Gemini` como Tech Lead).
+PRÓXIMO-AGENTE: Yure Mark
+
+<!--FIM_TURNO-->
+Fim: 2026-12-08 13:12 · Commit: 5d30482 · Agente: Antigravity
