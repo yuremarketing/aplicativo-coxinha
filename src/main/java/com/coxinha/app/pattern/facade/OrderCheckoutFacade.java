@@ -3,6 +3,7 @@ package com.coxinha.app.pattern.facade;
 import com.coxinha.app.dto.CreateOrderRequest;
 import com.coxinha.app.dto.OrderItemRequest;
 import com.coxinha.app.dto.OrderResponse;
+import com.coxinha.app.exception.BusinessException;
 import com.coxinha.app.exception.ResourceNotFoundException;
 import com.coxinha.app.model.Order;
 import com.coxinha.app.model.OrderItem;
@@ -13,6 +14,7 @@ import com.coxinha.app.model.User;
 import com.coxinha.app.pattern.chain.OrderValidationChain;
 import com.coxinha.app.pattern.chain.OrderValidationContext;
 import com.coxinha.app.pattern.observer.OrderConfirmedEvent;
+import com.coxinha.app.pattern.observer.OrderStatusChangedEvent;
 import com.coxinha.app.pattern.singleton.DeliveryPricingConfig;
 import com.coxinha.app.pattern.strategy.PaymentResult;
 import com.coxinha.app.pattern.strategy.PaymentStrategy;
@@ -25,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -116,7 +119,15 @@ public class OrderCheckoutFacade {
 
     @Transactional(readOnly = true)
     public List<OrderResponse> findAll() {
-        return orderRepository.findAll().stream()
+        return findAll(null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<OrderResponse> findAll(OrderStatus status) {
+        List<Order> orders = status != null
+                ? orderRepository.findByStatusOrderByIdDesc(status)
+                : orderRepository.findAllByOrderByIdDesc();
+        return orders.stream()
                 .map(OrderResponse::from)
                 .toList();
     }
@@ -126,5 +137,45 @@ public class OrderCheckoutFacade {
         Order order = orderRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Pedido não encontrado com id: " + id));
         return OrderResponse.from(order);
+    }
+
+    @Transactional
+    public OrderResponse updateStatus(Long id, OrderStatus newStatus) {
+        Order order = orderRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Pedido não encontrado com id: " + id));
+
+        OrderStatus previousStatus = order.getStatus();
+        if (!previousStatus.canTransitionTo(newStatus)) {
+            throw new BusinessException(String.format(
+                    "Transição de status inválida para o pedido #%d: %s -> %s.",
+                    id, previousStatus, newStatus
+            ));
+        }
+
+        order.setStatus(newStatus);
+
+        if (newStatus == OrderStatus.CANCELLED && order.getPaymentMethod() == PaymentMethod.CADERNETA_PENDURA) {
+            User user = order.getUser();
+            BigDecimal currentBalance = user.getPendingBalance() != null
+                    ? user.getPendingBalance()
+                    : BigDecimal.ZERO;
+            BigDecimal refundedBalance = currentBalance
+                    .subtract(order.getTotal())
+                    .max(BigDecimal.ZERO)
+                    .setScale(2, RoundingMode.HALF_UP);
+            user.setPendingBalance(refundedBalance);
+            userRepository.save(user);
+        }
+
+        Order savedOrder = orderRepository.save(order);
+        OrderResponse response = OrderResponse.from(savedOrder);
+        eventPublisher.publishEvent(new OrderStatusChangedEvent(
+                savedOrder.getId(),
+                savedOrder.getUser().getName(),
+                previousStatus,
+                newStatus,
+                LocalDateTime.now()
+        ));
+        return response;
     }
 }

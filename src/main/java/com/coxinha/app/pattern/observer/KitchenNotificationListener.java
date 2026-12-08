@@ -12,14 +12,15 @@ import java.util.concurrent.CopyOnWriteArrayList;
 /**
  * Padrão GoF: Observer (Spring {@code @EventListener}).
  *
- * Observa eventos de pedidos confirmados para acionar a fila de preparo da cozinha
- * de forma totalmente desacoplada do {@code OrderCheckoutFacade}.
+ * Observa eventos de pedidos confirmados e mudanças de status operacional para acionar
+ * a fila de preparo da cozinha de forma totalmente desacoplada do {@code OrderCheckoutFacade}.
  */
 @Component
 public class KitchenNotificationListener {
 
     private static final Logger log = LoggerFactory.getLogger(KitchenNotificationListener.class);
     private final List<OrderConfirmedEvent> notifiedOrders = new CopyOnWriteArrayList<>();
+    private final List<OrderStatusChangedEvent> statusNotifications = new CopyOnWriteArrayList<>();
 
     @EventListener
     public void onOrderConfirmed(OrderConfirmedEvent event) {
@@ -32,7 +33,23 @@ public class KitchenNotificationListener {
         );
     }
 
+    @EventListener
+    public void onOrderStatusChanged(OrderStatusChangedEvent event) {
+        statusNotifications.add(event);
+        log.info(
+                "[COZINHA] Pedido #{} ({}) atualizado: {} -> {}.",
+                event.orderId(),
+                event.customerName(),
+                event.previousStatus(),
+                event.newStatus()
+        );
+    }
+
     public List<OrderConfirmedEvent> getNotifiedOrders() {
         return Collections.unmodifiableList(notifiedOrders);
+    }
+
+    public List<OrderStatusChangedEvent> getStatusNotifications() {
+        return Collections.unmodifiableList(statusNotifications);
     }
 }

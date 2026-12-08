@@ -58,8 +58,11 @@ cd aplicativo-coxinha
 - **Swagger UI (Documentação interativa):** `http://localhost:8080/swagger-ui.html`
 - **Console H2:** `http://localhost:8080/h2-console` *(JDBC URL: `jdbc:h2:mem:coxinha_db`, user: `sa`, senha em branco)*
 
-> Para rodar com **MySQL**, ative o perfil `mysql` definindo as variáveis `DB_URL`, `DB_USER` e `DB_PASSWORD`:
+> Para rodar com **MySQL persistente** via Docker Compose:
 > ```bash
+> cp .env.example .env   # ajuste DB_PASSWORD e DB_ROOT_PASSWORD no .env (fora do Git)
+> docker compose up -d
+> set -a && source .env && set +a
 > ./mvnw spring-boot:run -Dspring-boot.run.profiles=mysql
 > ```
 
@@ -127,6 +130,17 @@ curl -X POST http://localhost:8080/api/orders \
 curl -X POST http://localhost:8080/api/users/1/pendura/settle \
   -H "Content-Type: application/json" \
   -d '{ "amount": 20.00 }'
+```
+
+### Ciclo de Vida Operacional do Pedido (`PATCH /api/orders/{id}/status`)
+```bash
+# Avançar status: CONFIRMED -> PREPARING -> OUT_FOR_DELIVERY -> DELIVERED (ou CANCELLED)
+curl -X PATCH http://localhost:8080/api/orders/1/status \
+  -H "Content-Type: application/json" \
+  -d '{ "status": "PREPARING" }'
+
+# Listar pedidos filtrando por status operacional
+curl "http://localhost:8080/api/orders?status=PREPARING"
 ```
 
 ---

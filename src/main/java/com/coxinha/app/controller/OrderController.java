@@ -2,6 +2,8 @@ package com.coxinha.app.controller;
 
 import com.coxinha.app.dto.CreateOrderRequest;
 import com.coxinha.app.dto.OrderResponse;
+import com.coxinha.app.dto.UpdateOrderStatusRequest;
+import com.coxinha.app.model.OrderStatus;
 import com.coxinha.app.pattern.facade.OrderCheckoutFacade;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -13,7 +15,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/orders")
-@Tag(name = "Pedidos (Checkout)", description = "Fluxo de pedidos orquestrado via Facade, Chain of Responsibility, Strategy e Singleton")
+@Tag(name = "Pedidos (Checkout)", description = "Fluxo de pedidos e ciclo operacional orquestrado via Facade, Chain of Responsibility, Strategy, Singleton e Observer")
 public class OrderController {
 
     private final OrderCheckoutFacade checkoutFacade;
@@ -30,14 +32,23 @@ public class OrderController {
     }
 
     @GetMapping
-    @Operation(summary = "Listar todos os pedidos")
-    public List<OrderResponse> findAll() {
-        return checkoutFacade.findAll();
+    @Operation(summary = "Listar pedidos com filtro opcional por status operacional")
+    public List<OrderResponse> findAll(@RequestParam(required = false) OrderStatus status) {
+        return checkoutFacade.findAll(status);
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "Buscar pedido por ID")
     public OrderResponse findById(@PathVariable Long id) {
         return checkoutFacade.findById(id);
+    }
+
+    @PatchMapping("/{id}/status")
+    @Operation(summary = "Avançar ou cancelar o status operacional de um pedido")
+    public OrderResponse updateStatus(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateOrderStatusRequest request
+    ) {
+        return checkoutFacade.updateStatus(id, request.status());
     }
 }

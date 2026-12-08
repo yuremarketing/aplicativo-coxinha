@@ -12,8 +12,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 /**
  * Padrão GoF: Observer (Spring {@code @EventListener}).
  *
- * Registra trilha de auditoria financeira e operacional a cada pedido confirmado,
- * demonstrando múltiplos observadores reagindo ao mesmo evento de domínio.
+ * Registra trilha de auditoria financeira e operacional a cada pedido confirmado
+ * ou transição de status, demonstrando múltiplos observadores reagindo ao mesmo evento.
  */
 @Component
 public class OrderAuditLogListener {
@@ -29,6 +29,19 @@ public class OrderAuditLogListener {
                 event.customerName(),
                 event.paymentMethod(),
                 event.total()
+        );
+        auditTrail.add(entry);
+        log.info("[AUDITORIA] {}", entry);
+    }
+
+    @EventListener
+    public void onOrderStatusChanged(OrderStatusChangedEvent event) {
+        String entry = String.format(
+                "Pedido #%d | Status: %s -> %s | Cliente: %s",
+                event.orderId(),
+                event.previousStatus(),
+                event.newStatus(),
+                event.customerName()
         );
         auditTrail.add(entry);
         log.info("[AUDITORIA] {}", entry);
