@@ -14,10 +14,10 @@
   - *User Story:* Como desenvolvedor e PO do `aplicativo-coxinha`, quero submeter o código existente a uma revisão rigorosa na Sprint DEV, validar a API rodando ao vivo (H2, `DataSeeder`, Swagger UI e endpoints `/api/products` e `/api/orders`), avaliar diferenciais de portfólio (ex.: `CADERNETA_PENDURA` como nova Strategy, Observer/Spring Events, testes MockMvc) e publicar na `main`, para entregar um projeto exemplar no desafio da DIO.
   - *Critérios de Aceite:* Revisão técnica concluída; aplicação rodando sem erros; cenários de `PIX`, `CREDIT_CARD` e produto inativo validados; testes verdes (`./mvnw test`); repositório publicado para submissão na DIO.
 
-## Épico 3 — MVP Operacional Real (Empresa de Coxinha: Centos/Festas → Loja Física/Delivery → B2B → Franquias)
-- **Issue vinculada:** A desdobrar após Marco M2
-- **Status:** Descoberta concluída (Termo de Abertura aprovado)
+## Épico 3 — Sprint 1: MVP Operacional Real (Empresa de Coxinha — Marco M3)
+- **Issue vinculada:** [#6](https://github.com/yuremarketing/aplicativo-coxinha/issues/6) (Milestone: `Sprint 1 — MVP Real (Marco M3)`)
+- **Status:** Em andamento (Turno 3 iniciado)
 - **Entregas planejadas:**
-  - Catálogo real alinhado ao Estudo de Mercado (base brasileira + linha *Sabores do Oriente*, combos 12/50/100 un. e pacotes congelados 25/50 un.);
-  - Suporte completo à **Caderneta de Pendura** (limite de crédito, saldo devedor e baixa de pagamento);
-  - Persistência real (MySQL) e preparação para operação híbrida (frito na hora + congelados), distribuição B2B para supermercados (lote/rotulagem) e futuras franquias.
+  - [#7](https://github.com/yuremarketing/aplicativo-coxinha/issues/7) — **Pagamento `CADERNETA_PENDURA` (Strategy + `CreditLimitValidator` na Chain + baixa/quitação)**
+  - [#8](https://github.com/yuremarketing/aplicativo-coxinha/issues/8) — **Catálogo Real Híbrido** (Clássicos brasileiros + linha *Sabores do Oriente*, combos 12/50/100 un., pacotes congelados 25/50 un., gramatura e alergênicos)
+  - [#9](https://github.com/yuremarketing/aplicativo-coxinha/issues/9) — **Ciclo de Vida Operacional do Pedido (`PATCH /api/orders/{id}/status`) + Ambiente MySQL Persistente (`docker-compose.yml`)**
