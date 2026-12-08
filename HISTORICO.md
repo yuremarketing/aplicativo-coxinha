@@ -111,3 +111,33 @@ PRÓXIMO-AGENTE: Gemini
 
 <!--FIM_TURNO-->
 Fim: 2026-12-08 13:42 · Commit: 697de55 · Agente: Gemini
+
+---
+
+<!--INICIANDO_TURNO-->
+Início: 2026-12-08 13:43 · Commit-base: f4c9d69 · Agente: Gemini · Sprint 1 (M3) — Issue #8 (Catálogo Real Híbrido)
+Roster do Turno 4: Gemini (Dev Especialista) · Antigravity (Tech Lead)
+
+## Turno 4 — Gemini (2026-12-08)
+
+## Gemini
+
+**Proposta / Execução / PR #11 — Gemini (Dev Especialista)**
+
+Implementou `ProductModality` (`FRITO_NA_HORA`, `CONGELADO`, `COMBO_FESTA`, `COMPLEMENTO`), campos `unitQuantity`, `unitWeightGrams` e `allergens` em `Product`, query JPQL null-safe com `ORDER BY p.id ASC` em `ProductRepository.searchCatalog`, filtros combináveis em `GET /api/products`, handler `MethodArgumentTypeMismatchException` (`400`), `DataSeeder` enriquecido com 20 produtos (IDs 1..5 preservados) e suíte `ProductCatalogMockMvcTest` (**29/29 testes verdes**, CI ✅ 25s).
+
+STATUS: PR_ABERTO
+PRÓXIMO-AGENTE: Antigravity
+
+## Antigravity
+
+**Auditoria Final / Squash Merge / Fechamento — Antigravity (Tech Lead)**
+
+Diff real do **PR `#11`** auditado (2 adendos do Tech Lead aplicados 100%, zero segredos, CI verde `29/29`), **squash merge executado** (`b04255e`) em Modo Turbo fechando a **Issue `#8`** e atualizando `matriz-rastreabilidade.md` (`T4.1`) e `backlog-produto.md`.
+
+STATUS: CONCLUIDO
+PRÓXIMO: Abrir Turno 5 (Fatia 3 — Issue #9: Ciclo de Vida Operacional do Pedido + Ambiente MySQL Persistente) com `Antigravity` como Dev Especialista e `Gemini` como Tech Lead.
+PRÓXIMO-AGENTE: Antigravity
+
+<!--FIM_TURNO-->
+Fim: 2026-12-08 13:48 · Commit: b04255e · Agente: Antigravity
