@@ -2,10 +2,10 @@
 
 ## Épico 1 — Sprint 0: Governança AgLoop e Gate de Prontidão
 - **Issue vinculada:** [#1](https://github.com/yuremarketing/aplicativo-coxinha/issues/1) (Milestone: `Sprint 0 — Governança (AgLoop)`)
-- **Status:** Em finalização
+- **Status:** ✅ Concluído (Turno 1 aprovado por `Gemini` — Gate 🟢 12/12 OK)
 - **Entregas:**
   - [#2](https://github.com/yuremarketing/aplicativo-coxinha/issues/2) — **Entrevista com o PO e Termo de Abertura (Empresa de Coxinha)** — ✅ Concluída (`docs/gestao/termo-abertura.md` + artefato `docs/gestao/artefatos/estudo-mercado-catalogo-salgados.pdf`)
-  - [#3](https://github.com/yuremarketing/aplicativo-coxinha/issues/3) — **Backlog Inicial, Matriz de Riscos, Roadmap e Roster** — Em revisão final na Sala de Guerra
+  - [#3](https://github.com/yuremarketing/aplicativo-coxinha/issues/3) — **Backlog Inicial, Matriz de Riscos, Roadmap, Roster, ADRs, DoD e LGPD** — ✅ Concluída e auditada pelo Tech Lead (`Gemini`)
 
 ## Épico 2 — Sprint DEV: Revisão Rigorosa e Entrega do Desafio DIO (Design Patterns com Java e Spring)
 - **Issue vinculada:** [#4](https://github.com/yuremarketing/aplicativo-coxinha/issues/4)
