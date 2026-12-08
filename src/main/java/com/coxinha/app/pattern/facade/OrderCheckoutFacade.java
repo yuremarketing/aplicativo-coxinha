@@ -10,11 +10,13 @@ import com.coxinha.app.model.OrderStatus;
 import com.coxinha.app.model.Product;
 import com.coxinha.app.pattern.chain.OrderValidationChain;
 import com.coxinha.app.pattern.chain.OrderValidationContext;
+import com.coxinha.app.pattern.observer.OrderConfirmedEvent;
 import com.coxinha.app.pattern.singleton.DeliveryPricingConfig;
 import com.coxinha.app.pattern.strategy.PaymentResult;
 import com.coxinha.app.pattern.strategy.PaymentStrategy;
 import com.coxinha.app.pattern.strategy.PaymentStrategyFactory;
 import com.coxinha.app.repository.OrderRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,7 +28,8 @@ import java.util.List;
  *
  * Fornece uma interface simplificada para o fluxo completo de checkout de pedidos,
  * escondendo dos controllers a complexidade de validação (Chain of Responsibility),
- * precificação (Singleton), cálculo de pagamento (Strategy) e persistência (Repository).
+ * precificação (Singleton), cálculo de pagamento (Strategy), persistência (Repository)
+ * e notificação de eventos de domínio (Observer via Spring Events).
  */
 @Service
 public class OrderCheckoutFacade {
@@ -34,15 +37,18 @@ public class OrderCheckoutFacade {
     private final OrderValidationChain validationChain;
     private final PaymentStrategyFactory paymentStrategyFactory;
     private final OrderRepository orderRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     public OrderCheckoutFacade(
             OrderValidationChain validationChain,
             PaymentStrategyFactory paymentStrategyFactory,
-            OrderRepository orderRepository
+            OrderRepository orderRepository,
+            ApplicationEventPublisher eventPublisher
     ) {
         this.validationChain = validationChain;
         this.paymentStrategyFactory = paymentStrategyFactory;
         this.orderRepository = orderRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
@@ -84,9 +90,11 @@ public class OrderCheckoutFacade {
         order.setTotal(paymentResult.total());
         order.setPaymentSummary(paymentResult.summary());
 
-        // 5. Persiste e retorna o DTO
+        // 5. Persiste o pedido e notifica observadores (Observer / Spring Events)
         Order savedOrder = orderRepository.save(order);
-        return OrderResponse.from(savedOrder);
+        OrderResponse response = OrderResponse.from(savedOrder);
+        eventPublisher.publishEvent(OrderConfirmedEvent.from(response));
+        return response;
     }
 
     @Transactional(readOnly = true)

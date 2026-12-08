@@ -13,7 +13,8 @@ O objetivo do projeto é demonstrar, em um domínio real de e-commerce/delivery,
 | **Singleton** | Criacional | [`DeliveryPricingConfig`](src/main/java/com/coxinha/app/pattern/singleton/DeliveryPricingConfig.java) + Beans Spring (`@Service`, `@Component`, `@Repository`) | Centraliza regras globais de frete, taxa e desconto em uma única instância thread-safe (Bill Pugh Holder) e aproveita o escopo singleton padrão do container Spring. |
 | **Strategy** | Comportamental | [`PaymentStrategy`](src/main/java/com/coxinha/app/pattern/strategy/PaymentStrategy.java), [`PixPaymentStrategy`](src/main/java/com/coxinha/app/pattern/strategy/PixPaymentStrategy.java), [`CreditCardPaymentStrategy`](src/main/java/com/coxinha/app/pattern/strategy/CreditCardPaymentStrategy.java), [`CashPaymentStrategy`](src/main/java/com/coxinha/app/pattern/strategy/CashPaymentStrategy.java), [`PaymentStrategyFactory`](src/main/java/com/coxinha/app/pattern/strategy/PaymentStrategyFactory.java) | Encapsula as regras de cálculo de cada forma de pagamento (`PIX`: 5% de desconto, `CREDIT_CARD`: 3% de taxa, `CASH`: sem acréscimo/desconto), selecionadas dinamicamente sem `if/else`. |
 | **Chain of Responsibility** | Comportamental | [`OrderValidator`](src/main/java/com/coxinha/app/pattern/chain/OrderValidator.java), [`UserExistsValidator`](src/main/java/com/coxinha/app/pattern/chain/UserExistsValidator.java), [`ItemsNotEmptyValidator`](src/main/java/com/coxinha/app/pattern/chain/ItemsNotEmptyValidator.java), [`ActiveProductsValidator`](src/main/java/com/coxinha/app/pattern/chain/ActiveProductsValidator.java), [`OrderValidationChain`](src/main/java/com/coxinha/app/pattern/chain/OrderValidationChain.java) | Encadeia validações independentes antes de confirmar o pedido (existência do cliente, itens válidos, produtos ativos). |
-| **Facade** | Estrutural | [`OrderCheckoutFacade`](src/main/java/com/coxinha/app/pattern/facade/OrderCheckoutFacade.java) | Oferece uma interface única (`checkout`) para o `OrderController`, escondendo a orquestração entre validações, precificação, estratégia de pagamento e persistência. |
+| **Facade** | Estrutural | [`OrderCheckoutFacade`](src/main/java/com/coxinha/app/pattern/facade/OrderCheckoutFacade.java) | Oferece uma interface única (`checkout`) para o `OrderController`, escondendo a orquestração entre validações, precificação, estratégia de pagamento, persistência e disparo de eventos. |
+| **Observer** | Comportamental | [`OrderConfirmedEvent`](src/main/java/com/coxinha/app/pattern/observer/OrderConfirmedEvent.java), [`KitchenNotificationListener`](src/main/java/com/coxinha/app/pattern/observer/KitchenNotificationListener.java), [`OrderAuditLogListener`](src/main/java/com/coxinha/app/pattern/observer/OrderAuditLogListener.java) | Publica eventos de domínio via `ApplicationEventPublisher` e notifica múltiplos observadores (`@EventListener`) de forma desacoplada (fila de preparo da cozinha e trilha de auditoria). |
 
 ### Fluxo de Checkout (`POST /api/orders`)
 
@@ -29,7 +30,10 @@ OrderController
          │       ├── PixPaymentStrategy (-5%)
          │       ├── CreditCardPaymentStrategy (+3%)
          │       └── CashPaymentStrategy (0%)
-         └── 4. OrderRepository.save(order)
+         ├── 4. OrderRepository.save(order)
+         └── 5. ApplicationEventPublisher.publishEvent(OrderConfirmedEvent) (Observer)
+                 ├── KitchenNotificationListener (@EventListener)
+                 └── OrderAuditLogListener (@EventListener)
 ```
 
 ---
@@ -97,7 +101,8 @@ curl -X POST http://localhost:8080/api/orders \
 ## Tecnologias
 
 - Java 17
-- Spring Boot 3.5.7 (Web, Data JPA, Security, Validation)
+- Spring Boot 3.5.7 (Web, Data JPA, Security, Validation, Spring Events)
 - H2 Database (padrão) & MySQL (perfil opcional)
 - Springdoc OpenAPI / Swagger UI
-- Lombok & JUnit 5
+- Lombok, JUnit 5 & Spring MockMvc
+- GitHub Actions CI (`.github/workflows/ci.yml`)
