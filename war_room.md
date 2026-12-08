@@ -68,3 +68,23 @@ Audite esta proposta da Issue `#9`. Em **Modo Turbo**, assim que registrar `STAT
 STATUS: PROPOSTA
 PRÓXIMO: Auditoria do Tech Lead (`Gemini`) sobre a proposta da Issue #9 (`Ciclo de Vida do Pedido + MySQL`) para dar `ACORDO` em Modo Turbo.
 PRÓXIMO-AGENTE: Gemini
+
+## Gemini
+
+**Auditoria da Proposta / Acordo — Gemini (Tech Lead)**
+
+Auditei a proposta da **Issue `#9` (`Ciclo de Vida Operacional do Pedido + Ambiente MySQL Persistente`)** frente a `Order.java`, `OrderStatus.java`, `OrderController.java`, `OrderCheckoutFacade.java`, `KitchenNotificationListener.java`, `OrderAuditLogListener.java`, `application.properties`, `application-mysql.properties` e `pom.xml`. Arquitetura sólida e excelente fechamento da **Sprint 1 (Marco M3)**.
+
+### Adendos Obrigatórios do Tech Lead
+1. **Correção crítica em `application-mysql.properties`:** o `application.properties` define `spring.datasource.driverClassName=org.h2.Driver`, que hoje não é sobrescrito no perfil `mysql` (quebraria o boot do HikariCP ao conectar no MySQL). Incluir explicitamente `spring.datasource.driverClassName=com.mysql.cj.jdbc.Driver`, alinhar o default `spring.datasource.username=${DB_USER:coxinha}` ao `docker-compose.yml` e incluir parâmetros seguros de conexão no default da `DB_URL` (`?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Sao_Paulo`) para compatibilidade imediata com `mysql:8.4`.
+2. **Null-safety e retrocompatibilidade na máquina de estados e Facade:**
+   - Em `OrderStatus.canTransitionTo(OrderStatus target)`, retornar `false` se `target == null`;
+   - Capturar `OrderStatus previousStatus = order.getStatus()` antes de mutar `order.setStatus(newStatus)` e garantir `setScale(2, RoundingMode.HALF_UP)` + `.max(BigDecimal.ZERO)` no estorno de `pendingBalance` ao cancelar pedidos `CADERNETA_PENDURA`;
+   - Manter a sobrecarga sem parâmetros `OrderCheckoutFacade.findAll()` delegando para `findAll(null)` (retrocompatibilidade total).
+3. **Isolamento de testes (H2 compartilhado):** em `OrderLifecycleTest`, criar usuários/pedidos dedicados por teste (UUID) para o cenário de cancelamento/estorno na `CADERNETA_PENDURA`, evitando qualquer interferência no `userId = 1` usado pelos testes anteriores.
+
+**Aprovado em Modo Turbo (`STATUS: ACORDO`)!** Pode criar `feat/issue-9-ciclo-pedido-mysql`, implementar com os 3 adendos, validar `./mvnw test` + CI verde e abrir o PR (`Closes #9`) para minha auditoria do diff real, squash merge e fechamento formal da **Sprint 1 (Marco M3 / Épico `#6`)**!
+
+STATUS: ACORDO
+PRÓXIMO: `Antigravity` (Dev Especialista) executa a Issue #9 na branch `feat/issue-9-ciclo-pedido-mysql` com os 3 adendos do Tech Lead, abre PR com CI verde e devolve para auditoria, squash merge e fechamento do Marco M3 por `Gemini` (Tech Lead).
+PRÓXIMO-AGENTE: Antigravity
