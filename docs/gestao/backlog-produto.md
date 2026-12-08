@@ -2,23 +2,22 @@
 
 ## Épico 1 — Sprint 0: Governança AgLoop e Gate de Prontidão
 - **Issue vinculada:** [#1](https://github.com/yuremarketing/aplicativo-coxinha/issues/1) (Milestone: `Sprint 0 — Governança (AgLoop)`)
-- **Status:** Em andamento
+- **Status:** Em finalização
 - **Entregas:**
-  - [#2](https://github.com/yuremarketing/aplicativo-coxinha/issues/2) — **Entrevista com o PO e Termo de Abertura (Empresa de Coxinha)**
-    - *User Story:* Como PO e dono da empresa de coxinha, quero ser entrevistado pelos agentes para formalizar o Termo de Abertura (`docs/gestao/termo-abertura.md`), para garantir que o produto e a arquitetura reflitam os problemas reais da operação.
-    - *Critérios de Aceite:* Entrevista concluída; `docs/gestao/termo-abertura.md` aprovado pelo PO sem marcadores `AGLOOP_TODO`.
-  - [#3](https://github.com/yuremarketing/aplicativo-coxinha/issues/3) — **Backlog Inicial, Matriz de Riscos, Roadmap e Roster**
-    - *User Story:* Como PO, quero os documentos base de gestão preenchidos e revisados, para tornar o projeto administrável conforme o AgLoop e liberar o Gate de Prontidão (🟢).
-    - *Critérios de Aceite:* `roster-agentes.md`, `backlog-produto.md`, `matriz-riscos.md`, `roadmap.md` e `SKILL.md` revisados e aprovados; `agloop check` em 🟢.
+  - [#2](https://github.com/yuremarketing/aplicativo-coxinha/issues/2) — **Entrevista com o PO e Termo de Abertura (Empresa de Coxinha)** — ✅ Concluída (`docs/gestao/termo-abertura.md` + artefato `docs/gestao/artefatos/estudo-mercado-catalogo-salgados.pdf`)
+  - [#3](https://github.com/yuremarketing/aplicativo-coxinha/issues/3) — **Backlog Inicial, Matriz de Riscos, Roadmap e Roster** — Em revisão final na Sala de Guerra
 
-## Épico 2 — Entrega do Desafio DIO (Design Patterns com Java e Spring)
+## Épico 2 — Sprint DEV: Revisão Rigorosa e Entrega do Desafio DIO (Design Patterns com Java e Spring)
 - **Issue vinculada:** [#4](https://github.com/yuremarketing/aplicativo-coxinha/issues/4)
-- **Status:** Planejado (aguardando Gate 🟢)
+- **Status:** Pronto para iniciar após Gate 🟢
 - **Entregas:**
-  - *User Story:* Como desenvolvedor e PO do `aplicativo-coxinha`, quero validar a API rodando ao vivo (H2, DataSeeder, Swagger UI e endpoints `/api/products` e `/api/orders`), decidir sobre melhorias de portfólio (ex.: Observer/Events, MockMvc) e publicar na `main`, para entregar um projeto de excelência no desafio da DIO.
-  - *Critérios de Aceite:* Aplicação rodando sem erros; cenários de `PIX`, `CREDIT_CARD` e produto inativo validados; testes verdes (`./mvnw test`); repositório publicado para submissão na DIO.
+  - *User Story:* Como desenvolvedor e PO do `aplicativo-coxinha`, quero submeter o código existente a uma revisão rigorosa na Sprint DEV, validar a API rodando ao vivo (H2, `DataSeeder`, Swagger UI e endpoints `/api/products` e `/api/orders`), avaliar diferenciais de portfólio (ex.: `CADERNETA_PENDURA` como nova Strategy, Observer/Spring Events, testes MockMvc) e publicar na `main`, para entregar um projeto exemplar no desafio da DIO.
+  - *Critérios de Aceite:* Revisão técnica concluída; aplicação rodando sem erros; cenários de `PIX`, `CREDIT_CARD` e produto inativo validados; testes verdes (`./mvnw test`); repositório publicado para submissão na DIO.
 
-## Épico 3 — MVP Operacional Real (Empresa de Coxinha)
-- **Issue vinculada:** A definir após a entrevista do Termo de Abertura ([#2](https://github.com/yuremarketing/aplicativo-coxinha/issues/2))
-- **Status:** Descoberta (Discovery com PO)
-- **Entregas:** User stories reais de catálogo, pedidos, operação de cozinha/entrega e canais de venda derivadas da entrevista com o PO **Yure Mark**.
+## Épico 3 — MVP Operacional Real (Empresa de Coxinha: Centos/Festas → Loja Física/Delivery → B2B → Franquias)
+- **Issue vinculada:** A desdobrar após Marco M2
+- **Status:** Descoberta concluída (Termo de Abertura aprovado)
+- **Entregas planejadas:**
+  - Catálogo real alinhado ao Estudo de Mercado (base brasileira + linha *Sabores do Oriente*, combos 12/50/100 un. e pacotes congelados 25/50 un.);
+  - Suporte completo à **Caderneta de Pendura** (limite de crédito, saldo devedor e baixa de pagamento);
+  - Persistência real (MySQL) e preparação para operação híbrida (frito na hora + congelados), distribuição B2B para supermercados (lote/rotulagem) e futuras franquias.
