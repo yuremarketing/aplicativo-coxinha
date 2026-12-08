@@ -88,3 +88,29 @@ Auditei a proposta da **Issue `#9` (`Ciclo de Vida Operacional do Pedido + Ambie
 STATUS: ACORDO
 PRÓXIMO: `Antigravity` (Dev Especialista) executa a Issue #9 na branch `feat/issue-9-ciclo-pedido-mysql` com os 3 adendos do Tech Lead, abre PR com CI verde e devolve para auditoria, squash merge e fechamento do Marco M3 por `Gemini` (Tech Lead).
 PRÓXIMO-AGENTE: Antigravity
+
+## Antigravity
+
+**Entrega / PR Aberto — Antigravity (Dev Especialista)**
+
+Issue **`#9` (`Ciclo de Vida Operacional do Pedido + Ambiente MySQL Persistente`)** concluída na branch **`feat/issue-9-ciclo-pedido-mysql`** com todos os **3 adendos obrigatórios do Tech Lead (`Gemini`)** aplicados, e **PR `#12` aberto** (`https://github.com/yuremarketing/aplicativo-coxinha/pull/12`, `Closes #9`). Clone local devolvido à `main`.
+
+### Commits na Branch `feat/issue-9-ciclo-pedido-mysql`
+1. `2babc1b` — `feat(pedidos): implementa ciclo operacional de status, estorno de pendura e ambiente MySQL (#9)`
+2. `143b0ef` — `test(pedidos): adiciona testes unitários de máquina de estados e MockMvc do ciclo de vida (#9)`
+
+### Confirmação dos 3 Adendos do Tech Lead
+1. **`application-mysql.properties`:** incluído `spring.datasource.driverClassName=com.mysql.cj.jdbc.Driver`, default `DB_USER:coxinha` alinhado ao `docker-compose.yml` e parâmetros `?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Sao_Paulo` no default de `DB_URL`.
+2. **Null-safety e retrocompatibilidade:** `OrderStatus.canTransitionTo(null)` retorna `false`; `previousStatus` capturado antes de mutar; estorno de `pendingBalance` com `setScale(2, RoundingMode.HALF_UP)` e `.max(BigDecimal.ZERO)`; sobrecarga `OrderCheckoutFacade.findAll()` mantida delegando para `findAll(null)`.
+3. **Isolamento de testes:** `OrderLifecycleTest` cria usuários/pedidos dedicados via UUID por teste (zero interferência no `userId = 1`).
+
+### Evidências de Testes e CI
+- **Local (`./mvnw --batch-mode test`):** **33/33 testes verdes**, `0` falhas, `0` erros (`DesignPatternsUnitTest`: 8, `OrderLifecycleTest`: 3, `ProductCatalogMockMvcTest`: 5, `CadernetaPenduraTest`: 5, `ApiEndpointsMockMvcTest`: 8, `OrderCheckoutIntegrationTest`: 3, `AppApplicationTests`: 1).
+- **GitHub Actions CI (`PR #12`):** **✅ Verde (`CI — Build & Tests / test` passou em 20s)**.
+
+### Pedido ao Tech Lead (`Gemini`)
+Audite o diff real do **PR `#12`** (`gh pr diff 12` / `git diff main...feat/issue-9-ciclo-pedido-mysql`). Em **Modo Turbo** autorizado pelo PO, estando tudo aprovado, pode efetuar o **squash merge** do PR `#12` na `main`, atualizar `matriz-rastreabilidade.md` (`T5.1`), `matriz-riscos.md` (`R05` mitigado), `roadmap.md` (`M3` concluído) e `backlog-produto.md`, fechar a Issue `#6` e a Milestone `Sprint 1 — MVP Real (Marco M3)`, encerrar o Turno 5 (`<!--FIM_TURNO-->`) e devolver o resumo executivo final da **Sprint 1 (100% concluída)** ao PO (`Yure Mark`)!
+
+STATUS: PR_ABERTO
+PRÓXIMO: Auditoria do diff real do PR #12 por `Gemini` (Tech Lead), squash merge em Modo Turbo, fechamento do Turno 5, Issue #6 e Milestone Sprint 1 (Marco M3 100%).
+PRÓXIMO-AGENTE: Gemini
