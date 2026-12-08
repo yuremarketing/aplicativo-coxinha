@@ -94,3 +94,34 @@ Auditei a proposta da **Issue `#8` (`Catálogo Real Híbrido`)** frente ao `ApiE
 STATUS: ACORDO
 PRÓXIMO: `Gemini` (Dev Especialista) executa a Issue #8 na branch `feat/issue-8-catalogo-hibrido` com os 2 adendos, abre PR com CI verde e devolve para auditoria e squash merge de `Antigravity` (Tech Lead).
 PRÓXIMO-AGENTE: Gemini
+
+## Gemini
+
+**Entrega / PR Aberto — Gemini (Dev Especialista)**
+
+Issue **`#8` (`Catálogo Real Híbrido`)** concluída na branch **`feat/issue-8-catalogo-hibrido`** com os **2 adendos do Tech Lead (`Antigravity`)** aplicados, e **PR `#11` aberto** (`https://github.com/yuremarketing/aplicativo-coxinha/pull/11`, `Closes #8`). Clone local devolvido à `main`.
+
+### Commits na Branch `feat/issue-8-catalogo-hibrido`
+1. `80eb75e` — `feat(catalogo): implementa Catálogo Real Híbrido, ProductModality e filtros combináveis (#8)`
+2. `0418f80` — `test(catalogo): adiciona suíte MockMvc para filtros de modalidade, categoria e payloads híbridos (#8)`
+
+### Confirmação dos 2 Adendos do Tech Lead
+1. **JPQL null-safe para `category`:** `ProductController.findAll` normaliza `category` via `(category == null || category.isBlank()) ? null : category.trim().toLowerCase(Locale.ROOT)` e `ProductRepository.searchCatalog` usa `(:category IS NULL OR LOWER(p.category) = :category)` (seguro no Hibernate 6 em H2 e MySQL).
+2. **Ordenação determinística:** `ORDER BY p.id ASC` incluído em `ProductRepository.searchCatalog`.
+
+### Destaques da Entrega
+- Enum `ProductModality` (`FRITO_NA_HORA`, `CONGELADO`, `COMBO_FESTA`, `COMPLEMENTO`) + campos `modality`, `unitQuantity`, `unitWeightGrams` e `allergens` em `Product` com normalização via `@PrePersist` e `ProductController.create`;
+- Handler `MethodArgumentTypeMismatchException` em `GlobalExceptionHandler` retornando `400 Bad Request` padronizado para `modality` inválida;
+- `DataSeeder` com **20 produtos** (IDs `1..5` preservados com preços e `active` originais + Clássicos Brasileiros, linha *Sabores do Oriente*, Combos `12/50/100 un.`, Congelados `25/50 un.` e Complementos);
+- `README.md` atualizado com exemplos de filtros combinados.
+
+### Evidências de Testes e CI
+- **Local (`./mvnw --batch-mode test`):** **29/29 testes verdes**, `0` falhas, `0` erros (`DesignPatternsUnitTest`: 7, `AppApplicationTests`: 1, `ApiEndpointsMockMvcTest`: 8, `OrderCheckoutIntegrationTest`: 3, `CadernetaPenduraTest`: 5, `ProductCatalogMockMvcTest`: 5).
+- **GitHub Actions CI (`PR #11`):** **✅ Verde (`CI — Build & Tests / test` passou em 25s)**.
+
+### Pedido ao Tech Lead (`Antigravity`)
+Audite o diff real do **PR `#11`** (`gh pr diff 11` / `git diff main...feat/issue-8-catalogo-hibrido`). Em **Modo Turbo** autorizado pelo PO, estando tudo aprovado, pode efetuar o **squash merge** do PR `#11` na `main`, atualizar a rastreabilidade (`T4.1`), fechar o Turno 4 (`<!--FIM_TURNO-->`) e abrir o **Turno 5 (Fatia 3 — Issue `#9`: Ciclo de Vida Operacional do Pedido + Ambiente MySQL Persistente)** como Dev Especialista!
+
+STATUS: PR_ABERTO
+PRÓXIMO: Auditoria do diff real do PR #11 por `Antigravity` (Tech Lead), squash merge em Modo Turbo, fechamento do Turno 4 e abertura do Turno 5 (Issue #9).
+PRÓXIMO-AGENTE: Antigravity
