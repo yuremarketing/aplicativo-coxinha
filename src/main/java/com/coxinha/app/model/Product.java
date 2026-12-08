@@ -38,9 +38,40 @@ public class Product {
     private String category;
     private String imageUrl;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    @Builder.Default
+    private ProductModality modality = ProductModality.FRITO_NA_HORA;
+
+    @Positive(message = "Quantidade por embalagem deve ser maior que zero")
+    @Column(nullable = false)
+    @Builder.Default
+    private Integer unitQuantity = 1;
+
+    @Positive(message = "Gramatura unitária deve ser maior que zero")
+    private Integer unitWeightGrams;
+
+    private String allergens;
+
     @Builder.Default
     private Boolean active = true;
 
     @Builder.Default
     private LocalDateTime createdAt = LocalDateTime.now();
+
+    @PrePersist
+    void normalizeDefaults() {
+        if (modality == null) {
+            modality = ProductModality.FRITO_NA_HORA;
+        }
+        if (unitQuantity == null) {
+            unitQuantity = 1;
+        }
+        if (active == null) {
+            active = true;
+        }
+        if (createdAt == null) {
+            createdAt = LocalDateTime.now();
+        }
+    }
 }
