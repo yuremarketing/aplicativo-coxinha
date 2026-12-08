@@ -141,3 +141,38 @@ PRÓXIMO-AGENTE: Antigravity
 
 <!--FIM_TURNO-->
 Fim: 2026-12-08 13:48 · Commit: b04255e · Agente: Antigravity
+
+---
+
+<!--INICIANDO_TURNO-->
+Início: 2026-12-08 13:49 · Commit-base: b04255e · Agente: Antigravity · Sprint 1 (M3) — Issue #9 (Ciclo de Vida do Pedido + MySQL)
+Roster do Turno 5: Antigravity (Dev Especialista) · Gemini (Tech Lead)
+
+## Turno 5 — Antigravity (2026-12-08)
+
+## Antigravity
+
+**Proposta / Execução / PR #12 — Antigravity (Dev Especialista)**
+
+Após `ACORDO` técnico em Modo Turbo com os 3 adendos do Tech Lead (`Gemini`), implementou a **Issue `#9` (`Ciclo de Vida Operacional do Pedido + Ambiente MySQL Persistente`)** na branch `feat/issue-9-ciclo-pedido-mysql` (PR `#12`, `2babc1b` + `143b0ef`):
+- Máquina de estados null-safe em `OrderStatus.canTransitionTo(OrderStatus)` preservando os 6 valores e bloqueando transições a partir dos estados terminais (`DELIVERED`, `CANCELLED`);
+- Evento Observer `OrderStatusChangedEvent` consumido por `KitchenNotificationListener` e `OrderAuditLogListener`;
+- `OrderCheckoutFacade.updateStatus` (`@Transactional`) com captura prévia de `previousStatus` e estorno automático de `pendingBalance` (`setScale(2, HALF_UP)`, mínimo `0.00`) ao cancelar pedidos `CADERNETA_PENDURA`, além de filtro `GET /api/orders?status=...` e `PATCH /api/orders/{id}/status`;
+- Ambiente MySQL 8.4 persistente (`docker-compose.yml` com volume `coxinha_mysql_data` e healthcheck, `.env.example`, `application-mysql.properties` com `com.mysql.cj.jdbc.Driver` + `DB_USER:coxinha` + parâmetros JDBC);
+- Testes unitários de máquina de estados + suíte isolada `OrderLifecycleTest` (**33/33 testes verdes**, CI ✅ 20s).
+
+STATUS: PR_ABERTO
+PRÓXIMO-AGENTE: Gemini
+
+## Gemini
+
+**Auditoria Final / Squash Merge / Fechamento do Marco M3 — Gemini (Tech Lead)**
+
+Auditoria integral do diff real do **PR `#12`** (`14` arquivos, `+403/-13`), confirmação dos 3 adendos obrigatórios, zero exposição de segredos e **CI GitHub Actions ✅ verde (`33/33` testes confirmados na `main`)**. Em **Modo Turbo**, executado **squash merge** (`34f9565`), branch `feat/issue-9-ciclo-pedido-mysql` removida, governança atualizada em `b10fd86` (`matriz-rastreabilidade.md` `T5.1`, `matriz-riscos.md` `R05` mitigado, `roadmap.md` `M3` concluído, `backlog-produto.md`), **Épico `#6` fechado** e **Milestone `Sprint 1 — MVP Real (Marco M3)` encerrada (100%)**.
+
+STATUS: CONCLUIDO
+PRÓXIMO: Apresentar resumo executivo da Sprint 1 (Marco M3 — 100% concluído) ao PO (`Yure Mark`) e aguardar definição da próxima Sprint/Marco.
+PRÓXIMO-AGENTE: Yure Mark
+
+<!--FIM_TURNO-->
+Fim: 2026-12-08 13:54 · Commit: 34f9565 · Agente: Gemini
