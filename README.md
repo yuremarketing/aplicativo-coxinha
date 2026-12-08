@@ -67,9 +67,16 @@ cd aplicativo-coxinha
 
 ## Exemplos de Requisição
 
-### Listar produtos semeados
+### Listar e filtrar o Catálogo Real Híbrido
 ```bash
+# Listar todo o catálogo semeado (Clássicos, Sabores do Oriente, Combos 12/50/100, Congelados 25/50 e Complementos)
 curl http://localhost:8080/api/products
+
+# Filtrar por modalidade (FRITO_NA_HORA, CONGELADO, COMBO_FESTA, COMPLEMENTO)
+curl "http://localhost:8080/api/products?onlyActive=true&modality=CONGELADO"
+
+# Filtrar por categoria (case-insensitive) e modalidade combinadas
+curl "http://localhost:8080/api/products?onlyActive=true&modality=FRITO_NA_HORA&category=Sabores%20do%20Oriente"
 ```
 
 ### Criar um pedido com PIX (5% de desconto + frete grátis acima de R$ 60,00)
