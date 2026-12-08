@@ -5,6 +5,7 @@ import com.coxinha.app.model.User;
 import com.coxinha.app.repository.UserRepository;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
@@ -37,7 +38,7 @@ public class UserController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Cadastrar novo usuário")
-    public User create(@RequestBody User user) {
+    public User create(@Valid @RequestBody User user) {
         user.setId(null);
         return userRepository.save(user);
     }

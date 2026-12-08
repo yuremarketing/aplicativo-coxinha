@@ -1,7 +1,9 @@
 package com.coxinha.app.exception;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -30,6 +32,16 @@ public class GlobalExceptionHandler {
                 .findFirst()
                 .orElse("Erro de validação nos dados enviados.");
         return buildError(HttpStatus.BAD_REQUEST, message);
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String, Object>> handleUnreadableMessage(HttpMessageNotReadableException ex) {
+        return buildError(HttpStatus.BAD_REQUEST, "Payload JSON inválido ou valor não suportado para o campo informado.");
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<Map<String, Object>> handleDataIntegrity(DataIntegrityViolationException ex) {
+        return buildError(HttpStatus.CONFLICT, "Conflito de integridade de dados: registro duplicado ou restrição violada.");
     }
 
     private ResponseEntity<Map<String, Object>> buildError(HttpStatus status, String message) {

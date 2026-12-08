@@ -5,6 +5,7 @@ import com.coxinha.app.model.Product;
 import com.coxinha.app.repository.ProductRepository;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
@@ -37,7 +38,7 @@ public class ProductController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Cadastrar novo produto")
-    public Product create(@RequestBody Product product) {
+    public Product create(@Valid @RequestBody Product product) {
         product.setId(null);
         return productRepository.save(product);
     }
