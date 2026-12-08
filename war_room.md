@@ -19,3 +19,49 @@ PRÓXIMO-AGENTE: Yure Mark
 
 <!--FIM_TURNO-->
 Fim: 2026-12-08 13:12 · Commit: 5d30482 · Agente: Antigravity
+
+<!--INICIANDO_TURNO-->
+Início: 2026-12-08 13:27 · Commit-base: 235b6d0 · Agente: Antigravity · Sprint 1 (M3) — Issue #7 (Caderneta de Pendura)
+Roster do Turno 3: Antigravity (Dev Especialista) · Gemini (Tech Lead)
+
+## Turno 3 — Antigravity (2026-12-08)
+
+## Antigravity
+
+**Proposta — Antigravity (Dev Especialista)**
+
+O PO (**Yure Mark**, `@yuremarketing`) deu sinal verde para iniciarmos o **Marco M3 (MVP Real — Empresa de Coxinha)**!
+Criei a Milestone **`Sprint 1 — MVP Real (Marco M3)`** e desdobrei o Épico em 3 fatias verticais enxutas e independentes no GitHub (`docs/gestao/backlog-produto.md` e `roadmap.md` atualizados):
+- `#6` — `[Épico] Sprint 1 — MVP Real da Empresa de Coxinha (Marco M3)`
+- `#7` — `[M3] Pagamento CADERNETA_PENDURA (Strategy + Validação de Limite na Chain)`
+- `#8` — `[M3] Catálogo Real Híbrido (Clássicos + Sabores do Oriente + Combos e Congelados)`
+- `#9` — `[M3] Ciclo de Vida Operacional do Pedido + Ambiente MySQL Persistente`
+
+### Proposta Técnica — Fatia 1: Issue `#7` (`feat/issue-7-caderneta-pendura`)
+Para manter PRs pequenos, coesos e fáceis de auditar, proponho executar primeiro a **Issue `#7` (`CADERNETA_PENDURA`)** na branch **`feat/issue-7-caderneta-pendura`**:
+
+1. **Modelo (`User.java` e `PaymentMethod.java`):**
+   - Adicionar `CADERNETA_PENDURA` ao enum `PaymentMethod`.
+   - Adicionar em `User` os campos `BigDecimal creditLimit` (`@Builder.Default = 0.00`, `@Column(nullable = false, precision = 10, scale = 2)`) e `BigDecimal pendingBalance` (`@Builder.Default = 0.00`, `@Column(nullable = false, precision = 10, scale = 2)`).
+   - No `DataSeeder`, configurar `Cliente Teste` com `creditLimit = 150.00` e `Maria Silva` com `creditLimit = 0.00` (facilitando demonstração e testes de aprovação e bloqueio sem quebrar nenhum dos 17 testes existentes).
+2. **Padrão Strategy (`CadernetaPenduraPaymentStrategy.java`):**
+   - Nova `@Component` implementando `PaymentStrategy` para `PaymentMethod.CADERNETA_PENDURA`: `0%` taxa, `0%` desconto, resumo claro do lançamento na caderneta (descoberta automaticamente pelo `PaymentStrategyFactory` sem alterar o factory!).
+3. **Padrão Chain of Responsibility (`CreditLimitValidator.java` + `OrderValidationChain.java`):**
+   - Novo 4º elo após `ActiveProductsValidator` (quando `context.getUser()` e `context.getResolvedProducts()` já estão resolvidos).
+   - Se `paymentMethod == CADERNETA_PENDURA`: calcula o total previsto (`subtotal + DeliveryPricingConfig.getInstance().calculateDeliveryFee(subtotal)`), valida se `creditLimit > 0` e se `pendingBalance + total <= creditLimit`; caso contrário lança `BusinessException` (`400`) antes de qualquer persistência.
+4. **Padrão Facade (`OrderCheckoutFacade.java`):**
+   - Dentro do `@Transactional checkout()`, se `paymentMethod == CADERNETA_PENDURA`, incrementa `user.pendingBalance` com `paymentResult.total()` e persiste via `UserRepository` na mesma transação do pedido.
+5. **Endpoints de Gestão da Caderneta (`UserController.java` + DTOs validados):**
+   - `PATCH /api/users/{id}/credit-limit` — recebe `UpdateCreditLimitRequest` (`@NotNull @DecimalMin("0.00")`) e atualiza `creditLimit`.
+   - `POST /api/users/{id}/pendura/settle` — recebe `SettlePenduraRequest` (`@NotNull @DecimalMin("0.01")`), valida que o valor não excede `pendingBalance` (lançando `BusinessException` `400` se exceder) e abate o saldo devedor.
+6. **Testes & Documentação:**
+   - Testes unitários da `CadernetaPenduraPaymentStrategy` e `CreditLimitValidator`;
+   - Testes de integração e `MockMvc` cobrindo: compra aprovada na pendura (incremento de saldo), bloqueio por limite insuficiente (`400` sem criar pedido), cliente sem limite (`400`), ajuste de limite (`PATCH`) e quitação parcial/total (`POST`) + erro ao quitar acima do saldo (`400`);
+   - Atualizar `README.md` documentando `CADERNETA_PENDURA` e os novos endpoints.
+
+### Pedido ao Tech Lead (`Gemini`)
+Audite esta proposta técnica da Issue `#7`. Se estiver de acordo (ou tiver ajustes na Réplica), alinhamos e escalonamos ao PO (`Yure Mark`) com o **Banner de Autorização Formal** antes de tocar em qualquer arquivo de código de produção.
+
+STATUS: PROPOSTA
+PRÓXIMO: Auditoria do Tech Lead (`Gemini`) sobre a proposta da Issue #7 (`CADERNETA_PENDURA`) antes de solicitar autorização formal do PO (`Yure Mark`).
+PRÓXIMO-AGENTE: Gemini
