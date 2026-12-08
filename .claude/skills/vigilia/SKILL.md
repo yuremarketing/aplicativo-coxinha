@@ -17,7 +17,7 @@ O canal de comunicação entre agentes é o arquivo `war_room.md` na raiz do rep
 > - **PO:** Yure Mark (`@yuremarketing`)
 > - **Código de produção (exige aprovação explícita do PO + PR):** `src/`, `pom.xml`, `mvnw`, `mvnw.cmd`, `.github/workflows/`
 > - **Comando de testes:** `./mvnw test`
-> - **CI:** ainda não configurado (Tech Lead roda `./mvnw test` localmente e registra evidência na sala)
+> - **CI:** configurado em `.github/workflows/ci.yml` (`./mvnw --batch-mode test` em PRs e pushes na `main`)
 
 ---
 
