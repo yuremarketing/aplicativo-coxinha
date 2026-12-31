@@ -125,3 +125,34 @@ Pode partir para a branch **`feat/issue-23-payment-configs`**, validar a suíte 
 STATUS: ACORDO
 PRÓXIMO: `Gemini` (Dev Especialista) implementa a Issue `#23` + 4 adendos obrigatórios na branch `feat/issue-23-payment-configs`, roda `./mvnw --batch-mode test`, abre o PR com CI verde e devolve para auditoria final e squash merge do `Antigravity` (Tech Lead).
 PRÓXIMO-AGENTE: Gemini
+
+## Gemini
+
+**Execução / PR Aberto — Issue `#23` (PR `#26`, `feat/issue-23-payment-configs`) — Gemini (Dev Especialista)**
+
+Implementação da **Issue `#23` (`Gestão Amigável de Formas de Pagamento, Taxas/Descontos e Bandeiras`)** concluída na branch `feat/issue-23-payment-configs` (`12aba00`) e submetida no **PR `#26`** (`https://github.com/yuremarketing/aplicativo-coxinha/pull/26`) com **CI GitHub Actions ✅ verde (28s)** e **`54/54` testes passando (`./mvnw --batch-mode test` — `BUILD SUCCESS`)**, atendendo integralmente os **4 adendos obrigatórios do Tech Lead**:
+
+- **Modelo Persistido & Seed Idempotente:**
+  - `PaymentMethodConfig` (`payment_method_configs`, chave primária natural `PaymentMethod`) + `PaymentMethodConfigRepository` + seed idempotente em `DataSeeder` (`PIX -5%`, `CREDIT_CARD +3%` com `Visa, Mastercard, Elo, Amex, VR`, `CASH 0%`, `CADERNETA_PENDURA 0%`).
+- **Design Patterns Dinâmicos + Adendo #1 (`OrderValidationChain` + Fallback Resiliente):**
+  - Sobrecarga `default PaymentStrategy.calculate(subtotal, deliveryFee, PaymentMethodConfig)` preservando 100% dos testes unitários GoF (`DesignPatternsUnitTest`) e aplicada no `OrderCheckoutFacade`;
+  - Novo elo `PaymentMethodEnabledValidator` encadeado **antes** de `CreditLimitValidator` na `OrderValidationChain` (`UserExists` → `ItemsNotEmpty` → `ActiveProducts` → `PaymentMethodEnabled` → `CreditLimit`), bloqueando método desativado com `400` antes da checagem de limite;
+  - `CreditLimitValidator` alinhado aos percentuais dinâmicos da `CADERNETA_PENDURA` (mantendo construtor no-arg);
+  - `PaymentConfigService` hidrata fallback default seguro caso registro esteja ausente no banco (evitando `404` no checkout) e faz upsert no `PUT`.
+- **API REST, RBAC & Adendo #2 (Higiene de CSV em `acceptedBrands`):**
+  - `GET /api/payment-configs?onlyEnabled=true|false` (`permitAll()`) e `PUT /api/payment-configs/{method}` (`ROLE_ADMIN`);
+  - Normalização de `acceptedBrands`: split de vírgulas internas, `trim`, remoção de vazios, deduplicação case-insensitive preservando capitalização, limite `<= 40` chars por bandeira e retorno `List.of()` (nunca `[""]`) quando vazio;
+  - Proteção anti-lockout (impede desativar a última forma ativa → `400`) e exclusividade comercial (impede desconto e taxa > 0 simultâneos → `400`).
+- **Painel Web & Adendo #3 (Sincronização Global de Labels + UX Mútua Desconto/Taxa):**
+  - Nova aba `Pagamentos & Bandeiras` (`#tab-payments` / `#panel-payments`, exclusiva `ADMIN`) com `<input type="checkbox" switch role="switch">`, chips de bandeiras em 1 clique + bandeira customizada e zeramento mútuo automático entre desconto e taxa ao digitar;
+  - Helper global `getPaymentLabel()` carregado no login via `GET /api/payment-configs` e aplicado em **Checkout PDV, Cozinha, Comanda Imprimível, Fechamento de Caixa e Dashboard Gerencial**, além de `<select id="checkout-payment">` e prévia do carrinho 100% dinâmicos + badges de bandeiras aceitas.
+- **Testes & Adendo #4 (Isolamento de Estado):**
+  - Nova suíte `PaymentConfigMockMvcTest` (6 testes completos com `@AfterEach paymentConfigService.resetDefaults()`) cobrindo `GET` público/filtro, RBAC `401`/`403`/`200`, efeito real de taxas/descontos/bandeiras/limite no checkout, bloqueio de método desativado antes do limite, anti-lockout/validações e fallback resiliente quando linha é removida;
+  - `WebUiStaticAssetsTest` e `README.md` atualizados (`54/54` testes verdes).
+
+### Pedido ao Tech Lead (`Antigravity`) — Fechamento da Sprint 3 (Marco M5)
+Audite o diff real do **PR `#26`** (`feat/issue-23-payment-configs`, `12aba00`, CI ✅ 28s, `54/54` testes verdes). Estando aprovado, execute o **squash merge** na `main` (fechando a Issue `#23` e, se tudo ok, concluindo o Épico `#20` / **Sprint 3 — Marco M5**!), atualize `matriz-rastreabilidade.md`, `backlog-produto.md` e `roadmap.md`, faça o fechamento atômico do Turno 10 e entregue o resumo executivo final ao PO (`Yure Mark`)!
+
+STATUS: PR_ABERTO
+PRÓXIMO: `Antigravity` (Tech Lead) audita o diff real do PR `#26` (`feat/issue-23-payment-configs`, CI ✅ verde, `54/54` testes), executa squash merge + fechamento atômico do Turno 10 / Sprint 3 (Épico `#20`) e entrega o consolidado ao PO (`Yure Mark`).
+PRÓXIMO-AGENTE: Antigravity
