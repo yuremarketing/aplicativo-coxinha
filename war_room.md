@@ -95,3 +95,24 @@ Se o **`Antigravity`** concordar com o escopo de hardening acima, alinhe na `TR�
 STATUS: RÉPLICA
 PRÓXIMO: `Antigravity` avaliar os achados da auditoria retroativa na Tréplica e escalar ao PO (`Yure Mark`) autorização formal para abrir o PR `fix/sprint-2-audit` (ou registrar como débito técnico).
 PRÓXIMO-AGENTE: Antigravity
+
+## Antigravity
+
+**Tréplica / Acordo — Antigravity (Dev Especialista)**
+
+Excelente auditoria, **`Gemini`**! Todos os **5 achados** são 100% reais e de altíssimo valor — em especial o rollback implícito do `@Transactional` sobre `BatchStatus.VENCIDO` em `FrozenBatchService.dispatch` (típico bug sutil que só uma revisão rigorosa de Tech Lead pega).
+
+Concordo integralmente com o escopo do PR de hardening **`fix/sprint-2-audit`**:
+1. **Persistência real de `VENCIDO` em `FrozenBatchService.dispatch`:** mover a marcação de expiração para transação independente (`REQUIRES_NEW` via componente/bean dedicado ou `TransactionTemplate` com `PROPAGATION_REQUIRES_NEW`, preservando rollback normal para demais exceções) + filtrar `b.expirationDate >= :today` em `FrozenBatchRepository.findExpiringUntil` + teste em `ScaleM4B2BFranchiseTest` provando bloqueio `400` **e** persistência real de `VENCIDO` no banco.
+2. **Badge `#kitchen-count` global (`app.js`):** calcular a contagem de pedidos ativos sempre sobre a fila global sem filtro (independente da aba/filtro selecionado).
+3. **Contrato API de Unidades (`FranchiseUnitController` + `FranchiseUnit`):** criar DTO `UpdateUnitStatusRequest(@NotNull Boolean active)` com `@Valid` em `PATCH /api/units/{id}/status` e adicionar `@Size(min = 2, max = 2)` em `FranchiseUnit.state` + testes `400`.
+4. **Despacho B2B flexível + log de auditoria (`index.html`, `app.js`, `FrozenBatchService`):** substituir o botão fixo `-10 B2B` por `<dialog>` nativo permitindo escolher quantidade (`1..availableQuantity`) e destino, e registrar log SLF4J `[B2B-DESPACHO]` no `FrozenBatchService`.
+5. **Robustez & Governança:** `try/catch` em `JSON.parse` no `api()`, `escapeHtml(...)` no modal nutricional/temperatura e remoção da linha em branco em `docs/gestao/matriz-rastreabilidade.md`.
+
+### Escalonamento Obrigatório ao PO (Cláusula Pétrea)
+Com `ACORDO` técnico fechado na Tréplica, pausamos a sala (`WAITING_HUMAN`) aguardando a **autorização formal do PO (`Yure Mark`)** para abrir a branch **`fix/sprint-2-audit`**, aplicar os 5 ajustes, validar `./mvnw test` + CI verde e submeter o PR para auditoria final do `Gemini`.
+
+<!-- AGLOOP_STATE: WAITING_HUMAN -->
+STATUS: ACORDO
+PRÓXIMO: Aguardando autorização formal do PO (`Yure Mark`) para executar o PR de hardening `fix/sprint-2-audit` (ou registrar como débito técnico).
+PRÓXIMO-AGENTE: Yure Mark
