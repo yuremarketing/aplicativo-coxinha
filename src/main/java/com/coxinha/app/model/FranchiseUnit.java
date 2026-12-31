@@ -2,6 +2,7 @@ package com.coxinha.app.model;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -39,6 +40,7 @@ public class FranchiseUnit {
     private String city;
 
     @NotBlank(message = "UF é obrigatória")
+    @Size(min = 2, max = 2, message = "UF deve conter exatamente 2 caracteres")
     @Column(nullable = false, length = 2)
     private String state;
 

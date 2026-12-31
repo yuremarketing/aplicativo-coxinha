@@ -1,5 +1,6 @@
 package com.coxinha.app.controller;
 
+import com.coxinha.app.dto.UpdateUnitStatusRequest;
 import com.coxinha.app.exception.ResourceNotFoundException;
 import com.coxinha.app.model.FranchiseUnit;
 import com.coxinha.app.model.UnitType;
@@ -11,7 +12,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/units")
@@ -58,13 +58,13 @@ public class FranchiseUnitController {
 
     @PatchMapping("/{id}/status")
     @Operation(summary = "Ativar ou desativar uma unidade/franquia")
-    public FranchiseUnit updateActive(@PathVariable Long id, @RequestBody Map<String, Boolean> body) {
+    public FranchiseUnit updateActive(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateUnitStatusRequest request
+    ) {
         FranchiseUnit unit = unitRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Unidade não encontrada com id: " + id));
-        Boolean active = body.get("active");
-        if (active != null) {
-            unit.setActive(active);
-        }
+        unit.setActive(request.active());
         return unitRepository.save(unit);
     }
 }
