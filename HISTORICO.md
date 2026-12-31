@@ -176,3 +176,27 @@ PRÓXIMO-AGENTE: Yure Mark
 
 <!--FIM_TURNO-->
 Fim: 2026-12-08 13:54 · Commit: 34f9565 · Agente: Gemini
+
+---
+
+<!--INICIANDO_TURNO-->
+Início: 2026-12-31 00:24 · Commit-base: a17db43 · Agente: Antigravity · Sprint 2 — Interface Web, MySQL ao Vivo e Marco M4 (Autorização Direta do PO)
+Roster do Turno 6: Antigravity (Dev Especialista / Execução Autorizada pelo PO)
+
+## Turno 6 — Antigravity (2026-12-31)
+
+## Antigravity
+
+**Entrega e Fechamento da Sprint 2 (Marco M4 100%) — Antigravity**
+
+Com autorização explícita do PO (**Yure Mark**, `@yuremarketing`), executadas as 3 entregas da **Sprint 2** via PRs com CI verde e validação ao vivo:
+- **PR `#17` (`f5319a6`, Closes `#14`):** Interface Web Operacional responsiva em `src/main/resources/static/` (`Cardápio & Checkout`, `Cozinha & Fila`, `Caderneta de Pendura`), com `WebUiStaticAssetsTest` (`34/34` testes, CI ✅ 32s).
+- **PR `#18` (`a33512b`, Closes `#16`):** Marco M4 — `FranchiseUnit` (`/api/units`), `NutritionalInfo` ANVISA (`GET /api/products/{id}/nutrition-label`), `FrozenBatch` (`/api/batches`, `/expiring`, `/{id}/dispatch`), 4ª aba `B2B & Franquias (M4)` na interface web e `ScaleM4B2BFranchiseTest` (`37/37` testes, CI ✅ 23s).
+- **Issue `#15` (Validação ao Vivo MySQL 8.4 + Docker):** subida real do container `coxinha-mysql` (`mysql:8.4`), boot da API no perfil `mysql`, criação de pedido `#3` (`CADERNETA_PENDURA`, `R$ 70.00`), avanço para `PREPARING`, despacho de lote B2B (`120 -> 110`) e reinício completo do Spring Boot comprovando persistência real (`#3 PREPARING`, `pendingBalance = 70.00`, lotes preservados).
+
+STATUS: CONCLUIDO
+PRÓXIMO: Todos os 4 marcos do Roadmap (M1, M2, M3 e M4) concluídos. Aguardar próxima demanda do PO (`Yure Mark`).
+PRÓXIMO-AGENTE: Yure Mark
+
+<!--FIM_TURNO-->
+Fim: 2026-12-31 00:44 · Commit: a33512b · Agente: Antigravity
