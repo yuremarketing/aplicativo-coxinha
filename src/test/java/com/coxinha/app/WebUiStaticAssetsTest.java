@@ -32,6 +32,8 @@ class WebUiStaticAssetsTest {
         assertTrue(html.contains("id=\"form-login\""));
         assertTrue(html.contains("autocomplete=\"current-password\""));
         assertTrue(html.contains("id=\"tab-dashboard\""));
+        assertTrue(html.contains("id=\"tab-payments\""));
+        assertTrue(html.contains("id=\"panel-payments\""));
         assertTrue(html.contains("id=\"catalog-search\""));
         assertTrue(html.contains("id=\"print-receipt-area\""));
         assertTrue(html.contains("id=\"dialog-receipt\""));
@@ -45,6 +47,7 @@ class WebUiStaticAssetsTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("/api/products")))
                 .andExpect(content().string(containsString("/api/auth/login")))
-                .andExpect(content().string(containsString("/api/dashboard/summary")));
+                .andExpect(content().string(containsString("/api/dashboard/summary")))
+                .andExpect(content().string(containsString("/api/payment-configs")));
     }
 }

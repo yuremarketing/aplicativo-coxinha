@@ -71,6 +71,9 @@
         <button type="button" role="tab" id="tab-dashboard" class="tab-btn" aria-selected="false" tabindex="-1" data-panel="panel-dashboard">
           Dashboard Gerencial
         </button>
+        <button type="button" role="tab" id="tab-payments" class="tab-btn" aria-selected="false" tabindex="-1" data-panel="panel-payments">
+          Pagamentos &amp; Bandeiras
+        </button>
       </div>
 
       <!-- TAB 1: CARDÁPIO & CHECKOUT (PDV DE BALCÃO) -->
@@ -145,6 +148,7 @@
                 <option value="CASH">Dinheiro (0%)</option>
                 <option value="CADERNETA_PENDURA">Caderneta de Pendura (Fiado controlado)</option>
               </select>
+              <div id="checkout-payment-brands" class="brand-chips-inline" aria-live="polite" hidden></div>
             </div>
 
             <div id="cart-items" class="cart-items">
@@ -344,6 +348,23 @@
               </thead>
               <tbody id="abc-tbody"></tbody>
             </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: PAGAMENTOS, TAXAS/DESCONTOS & BANDEIRAS (ADMIN) -->
+      <section role="tabpanel" id="panel-payments" aria-labelledby="tab-payments" hidden>
+        <div class="panel-body">
+          <div class="section-toolbar">
+            <div>
+              <h2 class="section-heading">Gestão de Formas de Pagamento, Taxas &amp; Bandeiras</h2>
+              <p class="helper-text">Ative ou desative meios de pagamento, ajuste percentuais de desconto ou taxa e gerencie bandeiras aceitas em tempo real no PDV.</p>
+            </div>
+            <button type="button" class="btn-secondary" id="refresh-payments-btn">Atualizar Configurações</button>
+          </div>
+
+          <div id="payment-configs-grid" class="payment-configs-grid" aria-live="polite">
+            <p class="empty-state">Carregando formas de pagamento...</p>
           </div>
         </div>
       </section>

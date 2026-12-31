@@ -3,9 +3,12 @@ package com.coxinha.app.pattern.chain;
 import com.coxinha.app.dto.OrderItemRequest;
 import com.coxinha.app.exception.BusinessException;
 import com.coxinha.app.model.PaymentMethod;
+import com.coxinha.app.model.PaymentMethodConfig;
 import com.coxinha.app.model.Product;
 import com.coxinha.app.model.User;
 import com.coxinha.app.pattern.singleton.DeliveryPricingConfig;
+import com.coxinha.app.pattern.strategy.PaymentStrategyFactory;
+import com.coxinha.app.service.PaymentConfigService;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -13,10 +16,25 @@ import java.math.RoundingMode;
 /**
  * Padrão GoF: Chain of Responsibility.
  *
- * Quarto elo da cadeia: quando a forma de pagamento for {@code CADERNETA_PENDURA},
+ * Quinto elo da cadeia: quando a forma de pagamento for {@code CADERNETA_PENDURA},
  * valida se o cliente possui limite habilitado e saldo disponível para cobrir o total do pedido.
  */
 public class CreditLimitValidator extends OrderValidator {
+
+    private final PaymentConfigService paymentConfigService;
+    private final PaymentStrategyFactory paymentStrategyFactory;
+
+    public CreditLimitValidator() {
+        this(null, null);
+    }
+
+    public CreditLimitValidator(
+            PaymentConfigService paymentConfigService,
+            PaymentStrategyFactory paymentStrategyFactory
+    ) {
+        this.paymentConfigService = paymentConfigService;
+        this.paymentStrategyFactory = paymentStrategyFactory;
+    }
 
     @Override
     protected void doValidate(OrderValidationContext context) {
@@ -45,7 +63,16 @@ public class CreditLimitValidator extends OrderValidator {
         }
 
         BigDecimal deliveryFee = DeliveryPricingConfig.getInstance().calculateDeliveryFee(subtotal);
-        BigDecimal estimatedTotal = subtotal.add(deliveryFee).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal estimatedTotal;
+        if (paymentConfigService != null && paymentStrategyFactory != null) {
+            PaymentMethodConfig config = paymentConfigService.findEntityOrDefault(PaymentMethod.CADERNETA_PENDURA);
+            estimatedTotal = paymentStrategyFactory
+                    .getStrategy(PaymentMethod.CADERNETA_PENDURA)
+                    .calculate(subtotal, deliveryFee, config)
+                    .total();
+        } else {
+            estimatedTotal = subtotal.add(deliveryFee).setScale(2, RoundingMode.HALF_UP);
+        }
         BigDecimal projectedBalance = pendingBalance.add(estimatedTotal).setScale(2, RoundingMode.HALF_UP);
 
         if (projectedBalance.compareTo(creditLimit) > 0) {

@@ -4,6 +4,7 @@ const state = {
   users: [],
   allOrders: [],
   orders: [],
+  paymentConfigs: [],
   dashboard: null,
   lastCreatedOrder: null,
   cart: new Map(), // productId -> { product, quantity }
@@ -17,18 +18,34 @@ const state = {
 };
 
 const ROLE_TABS = {
-  ADMIN: ['tab-catalog', 'tab-kitchen', 'tab-pendura', 'tab-b2b', 'tab-dashboard'],
+  ADMIN: ['tab-catalog', 'tab-kitchen', 'tab-pendura', 'tab-b2b', 'tab-dashboard', 'tab-payments'],
   PDV: ['tab-catalog', 'tab-kitchen', 'tab-pendura'],
   COZINHA: ['tab-kitchen'],
   CUSTOMER: ['tab-catalog']
 };
 
-const PAYMENT_LABELS = {
-  PIX: 'PIX (-5%)',
-  CREDIT_CARD: 'Cartão de Crédito (+3%)',
+const PAYMENT_LABELS_FALLBACK = {
+  PIX: 'PIX',
+  CREDIT_CARD: 'Cartão de Crédito',
   CASH: 'Dinheiro',
   CADERNETA_PENDURA: 'Caderneta de Pendura'
 };
+
+const SUGGESTED_BRANDS = ['Visa', 'Mastercard', 'Elo', 'Amex', 'Hipercard', 'VR', 'Alelo', 'Sodexo', 'Ticket'];
+
+function getPaymentConfig(method) {
+  return state.paymentConfigs.find((c) => c.method === method) || null;
+}
+
+function getPaymentLabel(method) {
+  const cfg = getPaymentConfig(method);
+  if (!cfg) return PAYMENT_LABELS_FALLBACK[method] || method;
+  const discount = Number(cfg.discountPercent || 0);
+  const fee = Number(cfg.feePercent || 0);
+  if (discount > 0) return `${cfg.displayName} (-${discount}%)`;
+  if (fee > 0) return `${cfg.displayName} (+${fee}%)`;
+  return cfg.displayName;
+}
 
 const ROLE_LABELS = {
   ADMIN: 'ADMIN',
@@ -193,7 +210,7 @@ async function enterAuthenticatedApp(user) {
 
   applyRoleVisibility(user.role);
 
-  const tasks = [];
+  const tasks = [loadPaymentConfigs()];
   if (user.role === 'ADMIN' || user.role === 'PDV' || user.role === 'CUSTOMER') {
     tasks.push(loadCategories(), loadProducts());
   }
@@ -211,6 +228,8 @@ async function enterAuthenticatedApp(user) {
   }
 
   await Promise.all(tasks);
+  if (state.orders.length) renderOrders();
+  if (state.dashboard && user.role === 'ADMIN') renderDashboardPanel(state.dashboard);
 }
 
 /* ---------- Dialog light-dismiss fallback ---------- */
@@ -344,15 +363,18 @@ function renderCart() {
         </div>
       </div>
     `).join('');
-    submitBtn.disabled = !state.users.length;
+    submitBtn.disabled = !state.users.length || !document.getElementById('checkout-payment').value;
   }
 
   const subtotal = entries.reduce((sum, e) => sum + Number(e.product.price) * e.quantity, 0);
   const delivery = subtotal === 0 ? 0 : (subtotal >= 60 ? 0 : 7.5);
   const method = document.getElementById('checkout-payment').value;
-  let adjustment = 0;
-  if (method === 'PIX') adjustment = -(subtotal * 0.05);
-  if (method === 'CREDIT_CARD') adjustment = (subtotal + delivery) * 0.03;
+  const cfg = getPaymentConfig(method);
+  const discountPct = cfg ? Number(cfg.discountPercent || 0) : (method === 'PIX' ? 5 : 0);
+  const feePct = cfg ? Number(cfg.feePercent || 0) : (method === 'CREDIT_CARD' ? 3 : 0);
+  const discount = subtotal * (discountPct / 100);
+  const fee = (subtotal + delivery) * (feePct / 100);
+  const adjustment = fee - discount;
   const total = Math.max(0, subtotal + delivery + adjustment);
 
   document.getElementById('summary-subtotal').textContent = fmt(subtotal);
@@ -449,7 +471,7 @@ function renderOrders() {
           ${(o.items || []).map((i) => `<li>${i.quantity}× ${escapeHtml(i.productName)} (${fmt(i.lineTotal)})</li>`).join('')}
         </ul>
         <div class="helper-text">
-          <strong>${escapeHtml(PAYMENT_LABELS[o.paymentMethod] || o.paymentMethod)}</strong> · Total: <strong>${fmt(o.total)}</strong>
+          <strong>${escapeHtml(getPaymentLabel(o.paymentMethod))}</strong> · Total: <strong>${fmt(o.total)}</strong>
         </div>
         <div class="order-actions">
           ${actions.map((a) => `
@@ -622,7 +644,10 @@ function wireEvents() {
   });
 
   document.getElementById('checkout-user').addEventListener('change', updateSelectedUserCreditHint);
-  document.getElementById('checkout-payment').addEventListener('change', renderCart);
+  document.getElementById('checkout-payment').addEventListener('change', () => {
+    renderCheckoutPaymentBrands();
+    renderCart();
+  });
   document.getElementById('submit-order-btn').addEventListener('click', submitOrder);
 
   document.querySelectorAll('[data-order-status]').forEach((btn) => {
@@ -783,6 +808,7 @@ function wireEvents() {
   });
 
   document.getElementById('refresh-dashboard-btn')?.addEventListener('click', loadDashboard);
+  document.getElementById('refresh-payments-btn')?.addEventListener('click', loadPaymentConfigs);
   document.getElementById('open-cash-closing-btn')?.addEventListener('click', openCashClosingModal);
   document.getElementById('print-last-order-btn')?.addEventListener('click', () => {
     if (state.lastCreatedOrder) openOrderReceiptModal(state.lastCreatedOrder);
@@ -792,6 +818,218 @@ function wireEvents() {
   });
   document.getElementById('print-cash-closing-btn')?.addEventListener('click', () => {
     window.print();
+  });
+
+  wirePaymentConfigEvents();
+}
+
+/* ---------- Gestão de Formas de Pagamento, Taxas/Descontos & Bandeiras (Issue #23) ---------- */
+async function loadPaymentConfigs() {
+  state.paymentConfigs = await api('/api/payment-configs');
+  renderCheckoutPaymentOptions();
+  renderCart();
+  if (state.currentUser?.role === 'ADMIN') {
+    renderPaymentConfigCards();
+  }
+}
+
+function renderCheckoutPaymentOptions() {
+  const select = document.getElementById('checkout-payment');
+  if (!select) return;
+  const previous = select.value;
+  const enabledConfigs = state.paymentConfigs.filter((c) => c.enabled);
+  if (!enabledConfigs.length) {
+    select.innerHTML = '<option value="">Nenhuma forma de pagamento ativa</option>';
+  } else {
+    select.innerHTML = enabledConfigs.map((c) => {
+      const discount = Number(c.discountPercent || 0);
+      const fee = Number(c.feePercent || 0);
+      let suffix = ' (0%)';
+      if (discount > 0) suffix = ` (-${discount}% desconto)`;
+      else if (fee > 0) suffix = ` (+${fee}% taxa)`;
+      return `<option value="${escapeHtml(c.method)}">${escapeHtml(c.displayName + suffix)}</option>`;
+    }).join('');
+    if (previous && enabledConfigs.some((c) => c.method === previous)) {
+      select.value = previous;
+    }
+  }
+  renderCheckoutPaymentBrands();
+}
+
+function renderCheckoutPaymentBrands() {
+  const wrap = document.getElementById('checkout-payment-brands');
+  const select = document.getElementById('checkout-payment');
+  if (!wrap || !select) return;
+  const cfg = getPaymentConfig(select.value);
+  const brands = cfg?.acceptedBrands || [];
+  if (!brands.length) {
+    wrap.hidden = true;
+    wrap.innerHTML = '';
+    return;
+  }
+  wrap.hidden = false;
+  wrap.innerHTML = `<span class="helper-text" style="margin:0;">Bandeiras:</span>` +
+    brands.map((b) => `<span class="brand-pill-info">${escapeHtml(b)}</span>`).join('');
+}
+
+function renderPaymentConfigCards() {
+  const grid = document.getElementById('payment-configs-grid');
+  if (!grid) return;
+  if (!state.paymentConfigs.length) {
+    grid.innerHTML = '<p class="empty-state">Nenhuma forma de pagamento encontrada.</p>';
+    return;
+  }
+
+  grid.innerHTML = state.paymentConfigs.map((cfg) => {
+    const brands = cfg.acceptedBrands || [];
+    const brandsLower = new Set(brands.map((b) => b.toLowerCase()));
+    const customBrands = brands.filter((b) => !SUGGESTED_BRANDS.some((s) => s.toLowerCase() === b.toLowerCase()));
+    const allChipOptions = [...SUGGESTED_BRANDS, ...customBrands];
+
+    return `
+      <form class="payment-config-card ${cfg.enabled ? '' : 'is-disabled'}" data-payment-form="${escapeHtml(cfg.method)}">
+        <div class="payment-card-head">
+          <div>
+            <h3>${escapeHtml(cfg.displayName)}</h3>
+            <small class="helper-text">${escapeHtml(cfg.method)}</small>
+          </div>
+          <label class="switch-field">
+            <input type="checkbox" switch role="switch" data-pc-enabled ${cfg.enabled ? 'checked' : ''}>
+            <span data-pc-enabled-label>${cfg.enabled ? 'Ativo' : 'Desativado'}</span>
+          </label>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="pc-name-${escapeHtml(cfg.method)}">Nome exibido no PDV</label>
+          <input id="pc-name-${escapeHtml(cfg.method)}" type="text" maxlength="80" required data-pc-name value="${escapeHtml(cfg.displayName)}">
+        </div>
+
+        <div class="payment-rates-row">
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="pc-discount-${escapeHtml(cfg.method)}">Desconto (%)</label>
+            <input id="pc-discount-${escapeHtml(cfg.method)}" type="number" step="0.1" min="0" max="100" required data-pc-discount value="${Number(cfg.discountPercent || 0).toFixed(2)}">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="pc-fee-${escapeHtml(cfg.method)}">Taxa (%)</label>
+            <input id="pc-fee-${escapeHtml(cfg.method)}" type="number" step="0.1" min="0" max="100" required data-pc-fee value="${Number(cfg.feePercent || 0).toFixed(2)}">
+          </div>
+        </div>
+
+        <div>
+          <span class="brand-section-label">Bandeiras aceitas (clique para ativar/desativar)</span>
+          <div class="brand-chips" data-pc-brands-list>
+            ${allChipOptions.map((brand) => {
+              const active = brandsLower.has(brand.toLowerCase());
+              return `<button type="button" class="brand-chip ${active ? 'active' : ''}" data-brand-toggle="${escapeHtml(brand)}" aria-pressed="${String(active)}">${escapeHtml(brand)}</button>`;
+            }).join('')}
+          </div>
+          <div class="brand-add-row">
+            <input type="text" maxlength="40" placeholder="Outra bandeira (ex.: Pluxee, Ben)" data-pc-new-brand aria-label="Adicionar bandeira personalizada">
+            <button type="button" class="btn-secondary" data-pc-add-brand>+ Adicionar</button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-primary btn-block">Salvar Configuração</button>
+      </form>
+    `;
+  }).join('');
+}
+
+function wirePaymentConfigEvents() {
+  const grid = document.getElementById('payment-configs-grid');
+  if (!grid) return;
+
+  grid.addEventListener('change', (e) => {
+    const toggle = e.target.closest('[data-pc-enabled]');
+    if (toggle) {
+      const card = toggle.closest('[data-payment-form]');
+      const label = card?.querySelector('[data-pc-enabled-label]');
+      if (label) label.textContent = toggle.checked ? 'Ativo' : 'Desativado';
+      card?.classList.toggle('is-disabled', !toggle.checked);
+    }
+  });
+
+  // UX mútua: ao informar desconto > 0, zera taxa automaticamente (e vice-versa)
+  grid.addEventListener('input', (e) => {
+    const discountInput = e.target.closest('[data-pc-discount]');
+    const feeInput = e.target.closest('[data-pc-fee]');
+    if (discountInput && Number(discountInput.value) > 0) {
+      const feeEl = discountInput.closest('[data-payment-form]')?.querySelector('[data-pc-fee]');
+      if (feeEl && Number(feeEl.value) > 0) feeEl.value = '0.00';
+    }
+    if (feeInput && Number(feeInput.value) > 0) {
+      const discEl = feeInput.closest('[data-payment-form]')?.querySelector('[data-pc-discount]');
+      if (discEl && Number(discEl.value) > 0) discEl.value = '0.00';
+    }
+  });
+
+  grid.addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-brand-toggle]');
+    if (chip) {
+      const nextActive = !chip.classList.contains('active');
+      chip.classList.toggle('active', nextActive);
+      chip.setAttribute('aria-pressed', String(nextActive));
+      return;
+    }
+
+    const addBtn = e.target.closest('[data-pc-add-brand]');
+    if (addBtn) {
+      const card = addBtn.closest('[data-payment-form]');
+      const input = card?.querySelector('[data-pc-new-brand]');
+      const list = card?.querySelector('[data-pc-brands-list]');
+      const raw = (input?.value || '').trim();
+      if (!raw || !list) return;
+      const tokens = raw.split(',').map((t) => t.trim()).filter(Boolean);
+      for (const brand of tokens) {
+        if (brand.length > 40) {
+          showToast('Nome da bandeira deve ter no máximo 40 caracteres.', 'error');
+          continue;
+        }
+        const existing = [...list.querySelectorAll('[data-brand-toggle]')]
+          .find((b) => b.dataset.brandToggle.toLowerCase() === brand.toLowerCase());
+        if (existing) {
+          existing.classList.add('active');
+          existing.setAttribute('aria-pressed', 'true');
+        } else {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'brand-chip active';
+          btn.dataset.brandToggle = brand;
+          btn.setAttribute('aria-pressed', 'true');
+          btn.textContent = brand;
+          list.appendChild(btn);
+        }
+      }
+      input.value = '';
+    }
+  });
+
+  grid.addEventListener('submit', async (e) => {
+    const form = e.target.closest('[data-payment-form]');
+    if (!form) return;
+    e.preventDefault();
+    const method = form.dataset.paymentForm;
+    const displayName = form.querySelector('[data-pc-name]').value.trim();
+    const enabled = form.querySelector('[data-pc-enabled]').checked;
+    const discountPercent = Number(form.querySelector('[data-pc-discount]').value || 0);
+    const feePercent = Number(form.querySelector('[data-pc-fee]').value || 0);
+    const acceptedBrands = [...form.querySelectorAll('[data-brand-toggle].active')]
+      .map((b) => b.dataset.brandToggle);
+
+    try {
+      const updated = await api(`/api/payment-configs/${encodeURIComponent(method)}`, {
+        method: 'PUT',
+        body: JSON.stringify({ displayName, enabled, discountPercent, feePercent, acceptedBrands })
+      });
+      await loadPaymentConfigs();
+      if (state.orders.length) renderOrders();
+      if (state.dashboard && state.currentUser?.role === 'ADMIN') {
+        renderDashboardPanel(state.dashboard);
+      }
+      showToast(`Configuração de '${updated.displayName}' salva com sucesso!`);
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
   });
 }
 
@@ -836,7 +1074,7 @@ function renderDashboardPanel(summary) {
     return `
       <div class="payment-bar-row">
         <div class="payment-bar-head">
-          <span><strong>${escapeHtml(PAYMENT_LABELS[item.method] || item.method)}</strong> (${item.ordersCount})</span>
+          <span><strong>${escapeHtml(getPaymentLabel(item.method))}</strong> (${item.ordersCount})</span>
           <span><strong>${fmt(item.totalAmount)}</strong> · ${pct.toFixed(1)}%</span>
         </div>
         <div class="payment-bar-track">
@@ -910,7 +1148,7 @@ function buildOrderReceiptHtml(order) {
         ${discountVal > 0 ? `<div><span>Desconto</span><span>- ${escapeHtml(fmt(discountVal))}</span></div>` : ''}
         ${feeVal > 0 ? `<div><span>Acrescimo</span><span>+ ${escapeHtml(fmt(feeVal))}</span></div>` : ''}
         <div class="receipt-grand-total"><span>TOTAL</span><span>${escapeHtml(fmt(order.total))}</span></div>
-        <div><span>Pagamento</span><span>${escapeHtml(PAYMENT_LABELS[order.paymentMethod] || order.paymentMethod)}</span></div>
+        <div><span>Pagamento</span><span>${escapeHtml(getPaymentLabel(order.paymentMethod))}</span></div>
       </div>
     </div>
   `;
@@ -937,7 +1175,7 @@ async function openCashClosingModal() {
     if (!s) return;
     const rows = (s.todayPaymentBreakdown || []).map((item) => `
       <li>
-        <span>${escapeHtml(PAYMENT_LABELS[item.method] || item.method)} (${item.ordersCount})</span>
+        <span>${escapeHtml(getPaymentLabel(item.method))} (${item.ordersCount})</span>
         <span>${escapeHtml(fmt(item.totalAmount))}</span>
       </li>
     `).join('');

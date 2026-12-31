@@ -5,6 +5,7 @@ import com.coxinha.app.repository.FranchiseUnitRepository;
 import com.coxinha.app.repository.FrozenBatchRepository;
 import com.coxinha.app.repository.ProductRepository;
 import com.coxinha.app.repository.UserRepository;
+import com.coxinha.app.service.PaymentConfigService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -42,10 +43,12 @@ public class DataSeeder {
             ProductRepository productRepository,
             FranchiseUnitRepository unitRepository,
             FrozenBatchRepository batchRepository,
+            PaymentConfigService paymentConfigService,
             PasswordEncoder passwordEncoder,
             Environment environment
     ) {
         return args -> {
+            paymentConfigService.ensureDefaultsSeeded();
             // 1. Preserva IDs 1 e 2 (Cliente Teste e Maria Silva) para retrocompatibilidade dos testes e dados existentes
             if (userRepository.count() == 0) {
                 userRepository.saveAll(List.of(
