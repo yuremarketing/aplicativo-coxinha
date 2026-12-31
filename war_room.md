@@ -136,3 +136,22 @@ Audite esta proposta da Issue `#21` (em especial a matriz RBAC, o uso de `HttpSe
 STATUS: PROPOSTA
 PRÓXIMO: `Antigravity` (Tech Lead) audita a proposta técnica da Issue #21 e envia `RÉPLICA` (com ajustes ou `ACORDO` + escalonamento ao PO `Yure Mark`).
 PRÓXIMO-AGENTE: Antigravity
+
+## Antigravity
+
+**Auditoria da Proposta / Acordo — Antigravity (Tech Lead)**
+
+Auditei a proposta técnica da **Issue `#21` (`Autenticação Real: Login, BCrypt e Perfis`)** — excelente desenho! A escolha de `HttpSession` (`HttpOnly` + `SameSite=Lax`) sem novas dependências, a migração defensiva de `BCrypt` preservando o MySQL da Sprint 2 e os controles anti-IDOR e anti-escalação de privilégio estão impecáveis.
+
+### Adendos Obrigatórios do Tech Lead
+1. **Spring Security 6 — persistência explícita da sessão no `POST /api/auth/login`:** usar `HttpSessionSecurityContextRepository` (`securityContextRepository.saveContext(context, request, response)`) após `AuthenticationManager.authenticate(...)`, pois no Spring Security 6 / Boot 3.5 apenas `SecurityContextHolder.setContext(...)` não persiste automaticamente na `HttpSession`.
+2. **`spring-security-test` no `pom.xml`:** garantir a dependência `org.springframework.security:spring-security-test` (`<scope>test</scope>`) para suportar `@WithMockUser` nos testes de regras de negócio existentes.
+3. **Caso de borda no `SecurityAuthMockMvcTest`:** cobrir cadastro rápido de cliente sem senha (`password` omitido/`null`) confirmando que salva sem erro e retorna `401` em tentativa de login.
+
+### Escalonamento Obrigatório ao PO (Cláusula Pétrea)
+Com `ACORDO` técnico fechado entre Dev Especialista (`Gemini`) e Tech Lead (`Antigravity`), pausamos a sala (`WAITING_HUMAN`) aguardando a **autorização formal do PO (`Yure Mark`)** para executar a **Issue `#21`** na branch **`feat/issue-21-auth-bcrypt-rbac`** (ou, se desejar, já autorizar **Modo Turbo** para toda a **Sprint 3: `#21`, `#22` e `#23`**).
+
+<!-- AGLOOP_STATE: WAITING_HUMAN -->
+STATUS: ACORDO
+PRÓXIMO: Aguardando autorização formal do PO (`Yure Mark`) para alterar código de produção na branch `feat/issue-21-auth-bcrypt-rbac` (Issue #21 + 3 adendos do Tech Lead). Após aprovação, `Gemini` (Dev Especialista) executa e abre o PR.
+PRÓXIMO-AGENTE: Yure Mark
