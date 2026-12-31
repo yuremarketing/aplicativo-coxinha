@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coxinha Delivery — Painel Operacional</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">🥟</span>
+        <div>
+          <h1 class="brand-title">Coxinha Delivery</h1>
+          <p class="brand-subtitle">Operação Híbrida · Fritos na Hora, Festas &amp; Congelados</p>
+        </div>
+      </div>
+      <div class="topbar-links">
+        <a href="/swagger-ui/index.html" target="_blank" rel="noopener" class="chip-link">Swagger API</a>
+        <a href="/h2-console" target="_blank" rel="noopener" class="chip-link">H2 Console</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="tabs-shell">
+      <div class="tablist" role="tablist" aria-label="Áreas operacionais">
+        <button type="button" role="tab" id="tab-catalog" class="tab-btn" aria-selected="true" tabindex="0" data-panel="panel-catalog">
+          Cardápio &amp; Pedidos
+        </button>
+        <button type="button" role="tab" id="tab-kitchen" class="tab-btn" aria-selected="false" tabindex="-1" data-panel="panel-kitchen">
+          Cozinha &amp; Fila <span class="badge-count" id="kitchen-count">0</span>
+        </button>
+        <button type="button" role="tab" id="tab-pendura" class="tab-btn" aria-selected="false" tabindex="-1" data-panel="panel-pendura">
+          Caderneta de Pendura
+        </button>
+      </div>
+
+      <!-- TAB 1: CARDÁPIO & CHECKOUT -->
+      <section role="tabpanel" id="panel-catalog" aria-labelledby="tab-catalog">
+        <div class="panel-body catalog-layout">
+          <div class="catalog-main">
+            <div class="filter-bar">
+              <div class="filter-pills" role="group" aria-label="Filtrar por modalidade">
+                <button type="button" class="pill active" data-modality="">Todos</button>
+                <button type="button" class="pill" data-modality="FRITO_NA_HORA">Frito na Hora</button>
+                <button type="button" class="pill" data-modality="COMBO_FESTA">Combos Festa</button>
+                <button type="button" class="pill" data-modality="CONGELADO">Congelados</button>
+                <button type="button" class="pill" data-modality="COMPLEMENTO">Complementos</button>
+              </div>
+              <div class="filter-controls">
+                <label class="inline-field">
+                  <span>Categoria</span>
+                  <select id="category-filter">
+                    <option value="">Todas</option>
+                  </select>
+                </label>
+                <label class="checkbox-field">
+                  <input type="checkbox" id="only-active-filter" checked>
+                  <span>Apenas ativos</span>
+                </label>
+              </div>
+            </div>
+
+            <div id="catalog-grid" class="catalog-grid" aria-live="polite">
+              <p class="empty-state">Carregando cardápio...</p>
+            </div>
+          </div>
+
+          <aside class="cart-card" aria-label="Carrinho e Checkout">
+            <div class="cart-header">
+              <h2>Novo Pedido</h2>
+              <button type="button" class="btn-link" id="clear-cart-btn">Limpar</button>
+            </div>
+
+            <div class="form-group">
+              <label for="checkout-user">Cliente</label>
+              <select id="checkout-user"></select>
+              <p class="helper-text" id="checkout-user-credit"></p>
+            </div>
+
+            <div class="form-group">
+              <label for="checkout-payment">Forma de Pagamento (Strategy)</label>
+              <select id="checkout-payment">
+                <option value="PIX">PIX (-5% de desconto)</option>
+                <option value="CREDIT_CARD">Cartão de Crédito (+3% taxa)</option>
+                <option value="CASH">Dinheiro (0%)</option>
+                <option value="CADERNETA_PENDURA">Caderneta de Pendura (Fiado controlado)</option>
+              </select>
+            </div>
+
+            <div id="cart-items" class="cart-items">
+              <p class="empty-state">Adicione itens do cardápio para montar o pedido.</p>
+            </div>
+
+            <dl class="cart-summary">
+              <div><dt>Subtotal</dt><dd id="summary-subtotal">R$ 0,00</dd></div>
+              <div><dt>Entrega <small>(grátis &ge; R$ 60)</small></dt><dd id="summary-delivery">R$ 0,00</dd></div>
+              <div><dt>Desconto / Taxa</dt><dd id="summary-adjustment">R$ 0,00</dd></div>
+              <div class="summary-total"><dt>Total Previsto</dt><dd id="summary-total">R$ 0,00</dd></div>
+            </dl>
+
+            <button type="button" id="submit-order-btn" class="btn-primary btn-block" disabled>
+              Confirmar Pedido
+            </button>
+          </aside>
+        </div>
+      </section>
+
+      <!-- TAB 2: COZINHA & PEDIDOS -->
+      <section role="tabpanel" id="panel-kitchen" aria-labelledby="tab-kitchen" hidden>
+        <div class="panel-body">
+          <div class="section-toolbar">
+            <div class="filter-pills" role="group" aria-label="Filtrar pedidos por status">
+              <button type="button" class="pill active" data-order-status="">Todos</button>
+              <button type="button" class="pill" data-order-status="CONFIRMED">Confirmados</button>
+              <button type="button" class="pill" data-order-status="PREPARING">Em Preparo</button>
+              <button type="button" class="pill" data-order-status="OUT_FOR_DELIVERY">Em Entrega</button>
+              <button type="button" class="pill" data-order-status="DELIVERED">Entregues</button>
+              <button type="button" class="pill" data-order-status="CANCELLED">Cancelados</button>
+            </div>
+            <button type="button" class="btn-secondary" id="refresh-orders-btn">Atualizar Fila</button>
+          </div>
+
+          <div id="orders-list" class="orders-grid" aria-live="polite">
+            <p class="empty-state">Nenhum pedido registrado ainda.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: CADERNETA DE PENDURA -->
+      <section role="tabpanel" id="panel-pendura" aria-labelledby="tab-pendura" hidden>
+        <div class="panel-body">
+          <div class="kpi-row">
+            <article class="kpi-card">
+              <span class="kpi-label">Clientes Cadastrados</span>
+              <strong class="kpi-value" id="kpi-users-count">0</strong>
+            </article>
+            <article class="kpi-card">
+              <span class="kpi-label">Limite Total Liberado</span>
+              <strong class="kpi-value" id="kpi-total-limit">R$ 0,00</strong>
+            </article>
+            <article class="kpi-card">
+              <span class="kpi-label">Saldo em Aberto (Pendura)</span>
+              <strong class="kpi-value kpi-warn" id="kpi-total-pending">R$ 0,00</strong>
+            </article>
+          </div>
+
+          <div class="section-toolbar">
+            <h2>Clientes &amp; Limites</h2>
+            <button type="button" class="btn-primary" id="open-new-user-btn">+ Novo Cliente</button>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Cliente</th>
+                  <th>Contato</th>
+                  <th>Limite</th>
+                  <th>Em Aberto</th>
+                  <th>Disponível</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="pendura-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- MODAL: NOVO CLIENTE -->
+  <dialog id="dialog-new-user" aria-labelledby="dialog-new-user-title" closedby="any">
+    <form id="form-new-user" class="modal-form">
+      <div class="modal-header">
+        <h1 id="dialog-new-user-title">Cadastrar Novo Cliente</h1>
+        <button type="button" class="btn-icon" data-close-dialog aria-label="Fechar">✕</button>
+      </div>
+      <div class="form-group">
+        <label for="new-user-name">Nome</label>
+        <input id="new-user-name" name="name" type="text" required autofocus placeholder="Ex.: João da Padaria">
+      </div>
+      <div class="form-group">
+        <label for="new-user-email">E-mail</label>
+        <input id="new-user-email" name="email" type="email" required placeholder="joao@exemplo.com">
+      </div>
+      <div class="form-group">
+        <label for="new-user-phone">Telefone / WhatsApp</label>
+        <input id="new-user-phone" name="phone" type="tel" placeholder="(61) 99999-0000">
+      </div>
+      <div class="form-group">
+        <label for="new-user-limit">Limite Inicial na Caderneta (R$)</label>
+        <input id="new-user-limit" name="creditLimit" type="number" step="0.01" min="0" value="0.00">
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" data-close-dialog>Cancelar</button>
+        <button type="submit" class="btn-primary">Salvar Cliente</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL: AJUSTAR LIMITE / QUITAR PENDURA -->
+  <dialog id="dialog-pendura-action" aria-labelledby="dialog-pendura-title" closedby="any">
+    <form id="form-pendura-action" class="modal-form">
+      <div class="modal-header">
+        <h1 id="dialog-pendura-title">Gerenciar Caderneta</h1>
+        <button type="button" class="btn-icon" data-close-dialog aria-label="Fechar">✕</button>
+      </div>
+      <p id="dialog-pendura-subtitle" class="helper-text"></p>
+      <input type="hidden" id="pendura-user-id">
+      <input type="hidden" id="pendura-action-type">
+      <div class="form-group">
+        <label for="pendura-amount" id="pendura-amount-label">Valor (R$)</label>
+        <input id="pendura-amount" type="number" step="0.01" min="0" required autofocus>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" data-close-dialog>Cancelar</button>
+        <button type="submit" class="btn-primary" id="pendura-submit-btn">Confirmar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
