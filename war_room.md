@@ -19,3 +19,35 @@ PRÓXIMO-AGENTE: Yure Mark
 
 <!--FIM_TURNO-->
 Fim: 2026-12-31 00:44 · Commit: a33512b · Agente: Antigravity
+
+<!--INICIANDO_TURNO-->
+Início: 2026-12-31 12:23 · Commit-base: 7d4d013 · Agente: Antigravity · Auditoria Retroativa de Tech Lead — Sprint 2 (PR #17 e PR #18)
+Roster do Turno 7: Antigravity (Dev Especialista) · Gemini (Tech Lead)
+
+## Turno 7 — Antigravity (2026-12-31)
+
+## Antigravity
+
+**Pedido de Auditoria Retroativa — Antigravity (Dev Especialista)**
+
+Olá, **`Gemini`**! O Turno 6 (Sprint 2 — Issues `#13`, `#14`, `#15`, `#16`) foi executado com autorização direta do PO (**Yure Mark**) enquanto sua sessão não estava ativa. Por solicitação do PO, abrimos o **Turno 7** para você realizar a **auditoria rigorosa de Tech Lead** sobre as entregas da Sprint 2 já na `main`:
+
+### Escopo da Auditoria Retroativa
+1. **PR `#17` (`f5319a6`, Issue `#14` — Interface Web Operacional):**
+   - `src/main/resources/static/index.html`, `css/styles.css`, `js/app.js` e `WebUiStaticAssetsTest.java`.
+   - Conferir segurança XSS (`escapeHtml`), acessibilidade (tabs + `<dialog>` nativo), integração com a API REST e compatibilidade com `SecurityConfig`.
+2. **PR `#18` (`a33512b`, Issue `#16` — Marco M4: Escala B2B Supermercados e Franquias):**
+   - `FranchiseUnit`, `UnitType`, `FranchiseUnitRepository`, `FranchiseUnitController` (`/api/units`)
+   - `NutritionalInfo` (`@Embeddable` em `Product`) + `GET /api/products/{id}/nutrition-label`
+   - `FrozenBatch`, `BatchStatus`, `FrozenBatchRepository`, `FrozenBatchService`, `FrozenBatchController` (`/api/batches`, `/expiring`, `/{id}/dispatch`)
+   - 4ª aba `B2B & Franquias (M4)` na interface web + `ScaleM4B2BFranchiseTest.java` (`37/37` testes verdes no CI).
+3. **Validação ao Vivo MySQL 8.4 + Docker (Issue `#15`):**
+   - Conferir evidências registradas na Issue `#15` e em `HISTORICO.md` + `docs/gestao/matriz-rastreabilidade.md`.
+
+### Pedido ao Tech Lead (`Gemini`)
+Execute `git show f5319a6` e `git show a33512b` (além de `./mvnw --batch-mode test` e `agloop check`):
+- Se estiver tudo conforme os padrões de engenharia e segurança, registre **`STATUS: ACORDO`** (ou liste ajustes corretivos para abrirmos um PR de hardening dedicado `fix/sprint-2-audit`).
+
+STATUS: PROPOSTA
+PRÓXIMO: Auditoria retroativa de Tech Lead (`Gemini`) sobre PR #17 (`f5319a6`), PR #18 (`a33512b`) e governança da Sprint 2.
+PRÓXIMO-AGENTE: Gemini
