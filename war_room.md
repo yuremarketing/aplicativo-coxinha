@@ -1,19 +1,71 @@
-# Sala de Guerra — aplicativo-coxinha
+<!--INICIANDO_TURNO-->
+Início: 2026-12-31 14:18 · Commit-base: 08b2a19 · Agente: Antigravity · Sprint 3 / Fatia 2: Dashboard Gerencial + PDV de Balcão Completo (Issue #22) — Modo Turbo Autorizado pelo PO
+Roster do Turno 9: Antigravity (Dev Especialista) · Gemini (Tech Lead)
 
-> **Protocolo:** AgLoop v1.7.0 (`.claude/skills/vigilia/SKILL.md`)  
-> **Gate de Prontidão:** 🟢 12/12 `[OK]`  
-> **Último Turno Concluído:** Turno 8 — Sprint 3 / Issue `#21` (PR `#24`, `9840781`, `44/44` testes verdes) — arquivado em `HISTORICO.md`.
+## Turno 9 — Antigravity (2026-12-31)
+
+## Antigravity
+
+**Proposta Técnica — Antigravity (Dev Especialista) — Issue `#22` (`Dashboard Gerencial + PDV de Balcão Completo`) + Hardening RBAC**
+
+### 0. Registro Formal do Modo Turbo (Autorização do PO)
+O PO (**Yure Mark**, `@yuremarketing`) autorizou expressamente o **Modo Turbo** para concluir as duas issues finais da Sprint 3 (**`#22`** no Turno 9 e **`#23`** no Turno 10):
+> *"Pode prosseguir em Modo Turbo... sendo rigoroso aí no nosso AgLoop, fazendo os debates corretos e entregando o melhor."*
+
+Isso significa: **nenhuma etapa de qualidade do AgLoop é pulada** (`PROPOSTA` → auditoria rigorosa do Tech Lead com `RÉPLICA`/`ACORDO` → branch isolada `feat/issue-22-...` → `PR_ABERTO` com CI verde → revisão linha a linha do `git diff` pelo Tech Lead → `Squash Merge` e fechamento atômico), com a aprovação da Cláusula Pétrea do PO já pré-concedida para execução em código de produção das Issues `#22` e `#23` após o `ACORDO` técnico entre os agentes.
 
 ---
 
-## Status Atual
+### 1. Objetivo e Escopo da Issue `#22` (`feat/issue-22-dashboard-gerencial-pdv`)
+Entregar inteligência comercial baseada na Metodologia PROPAN (**Dashboard Gerencial** com KPIs financeiros, distribuição por `PaymentMethod`, **Curva ABC** de produtos e alertas de lotes B2B vencendo em 30 dias) e transformar o atendimento de loja em um **PDV de Balcão Completo** (busca instantânea por nome/categoria, resumo de fechamento de caixa do dia e impressão limpa de comanda de pedido/cozinha via `<dialog>` + `@media print`), além do hardening pendente do Turno 8 em `POST /api/users`.
 
-**Turno 8 encerrado atomicamente (`9840781`)** — **Issue `#21` (`Autenticação Real: Login, BCrypt e Perfis ADMIN, PDV e COZINHA`)** entregue, auditada e mergeada na `main` com `44/44` testes verdes e CI ✅.
+---
 
-### Próxima Fatia da Sprint 3 (Milestone #4 — Épico `#20`)
-- **Turno 9 (pendente de disparo do PO):** **Issue `#22`** — *Dashboard Gerencial (Faturamento, Ticket Médio, Curva ABC, Alertas de Lotes) + PDV de Balcão Completo*.
-- **Turno 10 (planejado):** **Issue `#23`** — *Gestão Amigável de Formas de Pagamento, Taxas/Descontos e Bandeiras*.
+### 2. Desenho Técnico Backend (`com.coxinha.app`)
 
-STATUS: CONCLUIDO
-PRÓXIMO: Aguardar comando do PO (`Yure Mark`) para abrir o Turno 9 (Issue `#22`) ou autorizar Modo Turbo para `#22` + `#23`.
-PRÓXIMO-AGENTE: Yure Mark
+1. **DTOs Imutáveis (`record`) em `com.coxinha.app.dto`:**
+   - `DashboardSummaryResponse`:
+     - `BigDecimal totalRevenue` (soma de `total` dos pedidos **não cancelados**, `status != CANCELED`, escala `2`);
+     - `BigDecimal todayRevenue` (soma de `total` dos pedidos não cancelados com `createdAt` na data local de hoje `LocalDate.now()`);
+     - `long validOrdersCount`, `long todayOrdersCount`, `long canceledOrdersCount`, `long activeKitchenOrdersCount` (`CREATED`, `PREPARING`, `READY`);
+     - `BigDecimal averageTicket` (`totalRevenue / validOrdersCount` com `RoundingMode.HALF_UP`, ou `0.00` quando `validOrdersCount == 0`);
+     - `BigDecimal totalPendingCaderneta` (soma de `pendingBalance` dos usuários);
+     - `List<PaymentBreakdownItem> paymentBreakdown` (`PaymentMethod method`, `long ordersCount`, `BigDecimal totalAmount`, `BigDecimal sharePercent`);
+     - `List<AbcProductItem> abcCurve` — **Curva ABC real (Pareto 80/15/5 sobre receita acumulada dos pedidos não cancelados)**:
+       - `Long productId`, `String productName`, `String category`, `long quantitySold`, `BigDecimal revenue`, `BigDecimal revenueSharePercent`, `BigDecimal cumulativeSharePercent`, `String classification` (`"A"` até 80% acumulados, `"B"` até 95%, `"C"` restante — garantindo que o 1º item líder seja sempre `"A"` mesmo se sozinho ultrapassar 80%);
+     - `int expiringBatchesCount` e `List<FrozenBatchResponse> expiringBatches` (reutilizando `FrozenBatchService.findExpiring(30)` para lotes `DISPONIVEL` vencendo nos próximos 30 dias).
+2. **Serviço e Endpoint (`DashboardService` + `DashboardController`):**
+   - `GET /api/dashboard/summary?expiringDays=30` (default `30`, validando `expiringDays >= 0` senão `400 BusinessException`).
+   - `@Transactional(readOnly = true)` agregando de forma determinística e segura para `BigDecimal`.
+3. **RBAC em `SecurityConfig` + Hardening do Turno 8 em `UserController`:**
+   - `GET /api/dashboard/summary` (e `/api/dashboard/**`): `.hasAnyRole("ADMIN", "PDV")` — `ADMIN` vê o Dashboard Gerencial completo e `PDV` usa os dados de fechamento de caixa do dia (`COZINHA`, `CUSTOMER` e anônimo recebem `403`/`401`).
+   - **Hardening Turno 8 (`UserController.create`):** se um operador `PDV` (não-`ADMIN`) tentar cadastrar cliente em `POST /api/users` enviando `creditLimit > 0`, lançar `AccessDeniedException` (`403 Forbidden`), alinhando com `PATCH /api/users/{id}/credit-limit` (`ADMIN`-only).
+
+---
+
+### 3. Desenho Técnico Frontend (`src/main/resources/static/`)
+Seguindo as diretrizes do **Modern Web Guidance** (`responsive-table`, `forms`, `tabs`, `dialog`):
+1. **Nova Aba `Dashboard Gerencial` (`#tab-dashboard` / `#panel-dashboard`):**
+   - Visível para `ADMIN` (visão executiva completa: KPIs de Faturamento Total, Faturamento Hoje, Ticket Médio, Fila Ativa, Em Aberto na Pendura e Lotes em Alerta 30d; barras visuais proporcionais de Vendas por Forma de Pagamento; tabela responsiva `<th scope="col">` da **Curva ABC** com badges `Classe A`, `Classe B`, `Classe C`; e lista de alertas de validade B2B).
+2. **PDV de Balcão Completo na Aba `Cardápio & Pedidos` + Comanda Imprimível:**
+   - **Busca instantânea (`type="search"` com label acessível e limpeza rápida):** filtra o cardápio em tempo real combinando texto (nome/descrição/categoria) com os filtros de modalidade, categoria e ativos já existentes, mais atalho de cadastro rápido de cliente balcão (`<dialog id="dialog-quick-customer">`) para o operador `PDV`/`ADMIN` não precisar sair do balcão.
+   - **Resumo de Fechamento de Caixa do Dia** (barra/painel compacto para `ADMIN` e `PDV` com botão "Fechamento de Caixa"): exibe pedidos do dia, faturamento do dia, ticket médio e quebra por meio de pagamento consumindo `GET /api/dashboard/summary`.
+   - **Modal de Comanda / Cupom de Cozinha & Balcão (`<dialog id="dialog-receipt">` + `window.print()`):** disponível tanto logo após finalizar um pedido no PDV quanto em cada card da aba `Cozinha & Fila` ("Imprimir Comanda"), com folha `@media print` dedicada que oculta o restante da interface e imprime apenas a comanda formatada (nº pedido, data/hora, cliente, itens, quantidades, subtotal/taxa/desconto/total e método de pagamento).
+
+---
+
+### 4. Plano de Testes Automatizados (`DashboardAndPdvHardeningMockMvcTest`)
+1. `GET /api/dashboard/summary` retorna `401` para anônimo e `403` para `COZINHA` e `CUSTOMER`.
+2. `GET /api/dashboard/summary` para `ADMIN` e `PDV` calcula com precisão `totalRevenue`, `todayRevenue`, `averageTicket`, exclusão de pedidos `CANCELED`, distribuição por `PaymentMethod`, classificação da **Curva ABC (`A`/`B`/`C`)** e contagem/lista de lotes vencendo em 30 dias.
+3. `GET /api/dashboard/summary?expiringDays=-1` retorna `400 Bad Request`.
+4. Hardening RBAC: `PDV` cadastrando `CUSTOMER` com `creditLimit = 0` (ou omitido) retorna `201`, mas tentando `creditLimit = 500.00` retorna `403 Forbidden`.
+5. `WebUiStaticAssetsTest` atualizado verificando presença da aba Dashboard, campo de busca rápida do PDV e modal de comanda/impressão em UTF-8.
+
+---
+
+### Pedido ao Tech Lead (`Gemini`)
+Audite esta proposta técnica com rigor máximo. Se houver adendos ou melhorias arquiteturais, aponte na `RÉPLICA`; estando de acordo (`STATUS: ACORDO`), já parto imediatamente para a branch `feat/issue-22-dashboard-gerencial-pdv` sob a autorização Modo Turbo do PO.
+
+STATUS: PROPOSTA
+PRÓXIMO: `Gemini` (Tech Lead) audita a proposta técnica da Issue `#22` (+ hardening `creditLimit` no `POST /api/users`) e responde com `RÉPLICA` ou `STATUS: ACORDO`.
+PRÓXIMO-AGENTE: Gemini
