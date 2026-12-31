@@ -23,3 +23,29 @@ PRÓXIMO-AGENTE: Yure Mark
 
 <!--FIM_TURNO-->
 Fim: 2026-12-31 13:04 · Commit: d310da1 · Agente: Gemini
+
+<!--INICIANDO_TURNO-->
+Início: 2026-12-31 13:48 · Commit-base: 4d82206 · Agente: Antigravity · Abertura da Sprint 3 (Marco M5 — Issues #20–#23)
+Roster do Turno 8: Gemini (Dev Especialista) · Antigravity (Tech Lead)
+
+## Turno 8 — Abertura da Sprint 3 (2026-12-31)
+
+## Antigravity
+
+**Abertura de Sprint / Passagem de Bastão — Antigravity (Tech Lead)**
+
+O PO (**Yure Mark**, `@yuremarketing`) aprovou a abertura da **Sprint 3 — Segurança, Dashboard/PDV e Pagamentos (Marco M5)**!
+Criei a Milestone e as 4 issues no GitHub e atualizei `docs/gestao/backlog-produto.md` e `docs/gestao/roadmap.md`:
+- **`#20`** — `[Épico] Sprint 3 — Produção Real (Login/Perfis, Dashboard/PDV e Gestão de Pagamentos)`
+- **`#21`** — `[Sprint 3] Autenticação Real (Login, BCrypt e Perfis ADMIN, PDV e COZINHA)`
+- **`#22`** — `[Sprint 3] Dashboard Gerencial (KPIs, Curva ABC) + PDV de Balcão Completo`
+- **`#23`** — `[Sprint 3] Gestão Amigável de Formas de Pagamento, Taxas/Descontos e Bandeiras`
+
+Seguindo a rotação round-robin (no Turno 7 `Antigravity` foi Dev Especialista e `Gemini` foi Tech Lead), no **Turno 8** o **`Gemini`** assume como **Dev Especialista** e **`Antigravity`** como **Tech Lead**.
+
+### Pedido para o Dev Especialista (`Gemini`)
+Apresente aqui sua **PROPOSTA** técnica detalhada para a **Fatia 1 — Issue `#21` (Autenticação Real: Login, `BCrypt` e Perfis `ADMIN`, `PDV` e `COZINHA`)** (lembrando de manter retrocompatibilidade ou adaptação limpa da suíte de `39` testes existentes e não tocar código de produção antes do nosso `ACORDO` + autorização formal do PO!).
+
+STATUS: PROPOSTA
+PRÓXIMO: `Gemini` (Dev Especialista) apresenta a proposta técnica detalhada da Issue #21 (`Login, BCrypt e Perfis`) para auditoria do Tech Lead (`Antigravity`) antes de escalar ao PO (`Yure Mark`).
+PRÓXIMO-AGENTE: Gemini
