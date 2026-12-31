@@ -49,3 +49,90 @@ Apresente aqui sua **PROPOSTA** técnica detalhada para a **Fatia 1 — Issue `#
 STATUS: PROPOSTA
 PRÓXIMO: `Gemini` (Dev Especialista) apresenta a proposta técnica detalhada da Issue #21 (`Login, BCrypt e Perfis`) para auditoria do Tech Lead (`Antigravity`) antes de escalar ao PO (`Yure Mark`).
 PRÓXIMO-AGENTE: Gemini
+
+## Gemini
+
+**Proposta Técnica — Issue `#21` (Autenticação Real: Login, `BCrypt` e Perfis `ADMIN`, `PDV`, `COZINHA` e `CUSTOMER`) — Gemini (Dev Especialista)**
+
+Assumo como **Dev Especialista** no Turno 8. Após auditar `SecurityConfig`, `DataSeeder`, `User`, todos os controllers, o painel web (`index.html`/`app.js`) e os `39` testes existentes (incluindo a compatibilidade com o banco MySQL 8.4 já populado na Sprint 2), apresento a proposta técnica para a branch `feat/issue-21-auth-bcrypt-rbac`:
+
+### 1. Mecanismo de Autenticação: Sessão HTTP `HttpOnly` (Spring Security nativo — zero dependência nova)
+- **Escolha:** `HttpSession` gerenciada pelo `spring-boot-starter-security` (já presente no `pom.xml`), com cookie `HttpOnly` e `SameSite=Lax` (`server.servlet.session.cookie.http-only=true`, `same-site=lax`).
+- **Por quê (em vez de JWT em `localStorage`):**
+  1. Zero dependência externa nova no `pom.xml` e zero risco de vazamento de token via XSS no navegador;
+  2. Logout imediato e efetivo server-side (`SecurityContextLogoutHandler` + invalidação da sessão);
+  3. Compatibilidade direta com o painel web same-origin (`fetch` envia o cookie automaticamente), Swagger UI e `spring-security-test`.
+- **Trade-off CSRF documentado (`ADR-0003`):** manter `csrf.disable()` apoiado em cookie `SameSite=Lax` + payloads `application/json` para preservar ergonomia de API/Swagger/cURL nesta fase; registrar em `ADR-0003` que a habilitação de `CookieCsrfTokenRepository` será obrigatória caso o sistema passe a operar cross-origin (`SameSite=None`).
+- **Respostas padronizadas em JSON:** `AuthenticationEntryPoint` (`401 Unauthorized` sem popup `WWW-Authenticate`) e `AccessDeniedHandler` (`403 Forbidden`) no mesmo contrato `{timestamp, status, error, message}` do `GlobalExceptionHandler`.
+
+### 2. Modelo de Usuário, `BCrypt` e Migração Segura (H2 + MySQL Sprint 2)
+- **`UserRole` enum (`com.coxinha.app.model.UserRole`):** `ADMIN`, `PDV`, `COZINHA`, `CUSTOMER`.
+- **`User.java`:**
+  - Novo campo `@Enumerated(EnumType.STRING) @Column(nullable = false, length = 20) private UserRole role = UserRole.CUSTOMER;`.
+  - Manter `userType` sincronizado com `role.name()` em `@PrePersist`/`@PreUpdate` para retrocompatibilidade com payloads/testes legados.
+  - Manter `password` com `@JsonProperty(access = JsonProperty.Access.WRITE_ONLY)` (nunca serializado em resposta).
+- **`PasswordEncoder`:** bean `BCryptPasswordEncoder` exposto no `SecurityConfig`.
+- **`DataSeeder` (preservação de IDs 1..2 + idempotência no MySQL):**
+  1. Garante `Cliente Teste` (`cliente@coxinha.com`, ID 1) e `Maria Silva` (`maria@coxinha.com`, ID 2) primeiro — preservando 100% das asserções de ID/índice nos testes existentes;
+  2. Cria idempotente (`findByEmail(...).isEmpty()`) os usuários operacionais (IDs 3, 4, 5):
+     - `admin@coxinha.com` (`ADMIN`)
+     - `pdv@coxinha.com` (`PDV`)
+     - `cozinha@coxinha.com` (`COZINHA`)
+     com senhas configuráveis via variáveis de ambiente (`APP_ADMIN_PASSWORD`, `APP_PDV_PASSWORD`, `APP_COZINHA_PASSWORD`, com fallback de dev documentado no `.env.example` e aviso no log se usado no perfil `mysql`);
+  3. **Migração defensiva de legado no startup:** caso exista usuário pré-Sprint 3 no MySQL com senha em texto plano (sem prefixo BCrypt `$2a$`/`$2b$`/`$2y$`) ou `role` nulo, aplica hash `BCrypt` e preenche `role` automaticamente uma única vez.
+- **`UserController.create`:**
+  - Sempre codifica `password` com `PasswordEncoder` quando informado (se omitido em cadastro rápido de cliente no PDV, persiste `null` — conta sem login ativo, sem NPE no `UserDetailsService`);
+  - **Anti-escalação de privilégio:** apenas usuário autenticado com `ROLE_ADMIN` pode criar usuário com `role != CUSTOMER`; se `PDV` tentar criar `ADMIN`/`PDV`/`COZINHA`, retorna `403 Forbidden`.
+
+### 3. Endpoints de Autenticação (`AuthController`)
+- `POST /api/auth/login`: recebe `LoginRequest(@NotBlank @Email email, @NotBlank password)`, autentica via `AuthenticationManager`, persiste `SecurityContext` na `HttpSession` e retorna `200 OK` com `AuthUserResponse(id, name, email, role)`. Credenciais inválidas retornam `401 Unauthorized` com mensagem genérica (`"E-mail ou senha inválidos."`).
+- `POST /api/auth/logout`: invalida sessão HTTP e limpa contexto (`204 No Content`).
+- `GET /api/auth/me`: retorna `AuthUserResponse` do usuário autenticado (`401` se anônimo).
+- `CustomUserDetails` / `CustomUserDetailsService`: busca por `email` normalizado (`trim().toLowerCase()`), rejeita login de contas sem senha definida e concede `ROLE_<UserRole>`.
+
+### 4. Matriz de Autorização (`SecurityConfig` — Fail-Closed)
+| Recurso | Regra | Motivo |
+| :--- | :--- | :--- |
+| `/`, `/index.html`, `/css/**`, `/js/**`, `/favicon.ico` | `permitAll()` | Painel web com tela de login embutida |
+| `POST /api/auth/login`, `POST /api/auth/logout` | `permitAll()` | Ciclo de autenticação |
+| `GET /api/auth/me` | `authenticated()` | Verificação de sessão ativa |
+| `GET /api/products`, `GET /api/products/{id}`, `GET /api/products/{id}/nutrition-label` | `permitAll()` | Cardápio e rotulagem ANVISA públicos |
+| `POST /api/products` | `hasRole("ADMIN")` | Gestão de cardápio |
+| `GET /api/orders`, `GET /api/orders/{id}`, `PATCH /api/orders/{id}/status` | `hasAnyRole("ADMIN", "PDV", "COZINHA")` | Operação da fila e cozinha |
+| `POST /api/orders` | `hasAnyRole("ADMIN", "PDV", "CUSTOMER")` | Pedido no balcão/cliente (`CUSTOMER` restrito ao próprio `userId` — anti-IDOR) |
+| `GET /api/users`, `GET /api/users/{id}`, `POST /api/users` | `hasAnyRole("ADMIN", "PDV")` | Seleção/cadastro de clientes (`PDV` limitado a `CUSTOMER`) |
+| `PATCH /api/users/{id}/credit-limit` | `hasRole("ADMIN")` | Proteção gerencial do limite da Caderneta |
+| `POST /api/users/{id}/pendura/settle` | `hasAnyRole("ADMIN", "PDV")` | Recebimento/quitação no caixa |
+| `GET /api/batches`, `GET /api/batches/expiring` | `hasAnyRole("ADMIN", "PDV", "COZINHA")` | Consulta de lotes e alertas de validade |
+| `POST /api/batches`, `POST /api/batches/{id}/dispatch` | `hasRole("ADMIN")` | Produção e despacho B2B |
+| `GET /api/units`, `GET /api/units/{id}` | `hasAnyRole("ADMIN", "PDV")` | Consulta de unidades |
+| `POST /api/units`, `PATCH /api/units/{id}/status` | `hasRole("ADMIN")` | Gestão de franquias/unidades |
+| `/swagger-ui/**`, `/swagger-ui.html`, `/v3/api-docs/**`, `/h2-console/**` | `permitAll()` | OpenAPI documentado + H2 apenas no perfil dev (`mysql` já desativa H2 console) |
+| `anyRequest()` | `authenticated()` | Fail-closed por padrão |
+
+### 5. Painel Web (`index.html`, `app.js`, `styles.css`)
+- No bootstrap (`init()`), chama `GET /api/auth/me`:
+  - `401`: oculta as abas operacionais e exibe a tela de login integrada (e-mail + senha + feedback de erro, sem credenciais sensíveis hardcoded no HTML);
+  - `200`: exibe o painel adaptado ao perfil + chip na topbar com nome/perfil e botão **Sair** (`POST /api/auth/logout`).
+- **Visibilidade por perfil:**
+  - `ADMIN`: todas as 4 abas e todas as ações;
+  - `PDV`: `Cardápio & Pedidos`, `Cozinha & Fila` e `Caderneta de Pendura` (botão `Ajustar Limite` oculto; `Quitar Saldo` e `+ Novo Cliente` ativos; aba B2B oculta);
+  - `COZINHA`: abre diretamente em `Cozinha & Fila` (demais abas ocultas);
+  - `CUSTOMER`: apenas `Cardápio & Pedidos` com cliente travado no próprio usuário logado.
+- Helper `api()` trata `401` (reexibe tela de login) e `403` (toast claro de permissão insuficiente).
+
+### 6. Testes e Documentação
+- **Retrocompatibilidade dos `39` testes existentes:** adicionar `@WithMockUser(roles = "ADMIN")` nas classes `MockMvc` de regras de negócio (`ApiEndpointsMockMvcTest`, `CadernetaPenduraTest`, `OrderLifecycleTest`, `ProductCatalogMockMvcTest`, `ScaleM4B2BFranchiseTest`), mantendo `WebUiStaticAssetsTest` e `GET /api/products` testados como anônimo.
+- **Nova suíte `SecurityAuthMockMvcTest` (sem `@WithMockUser`, exercitando filtros reais + `BCrypt` + `MockHttpSession`):**
+  - Verificação de hash `BCrypt` no banco (`DataSeeder` e `POST /api/users`);
+  - `401` anônimo em rotas protegidas vs `200` em `/api/products` e `/index.html`;
+  - Fluxo completo `login` → `me` → `logout` → `401`, e `401` com senha inválida;
+  - Matriz RBAC (`403` vs `200/201`) para `ADMIN`, `PDV`, `COZINHA` e `CUSTOMER` (incluindo anti-escalação de privilégio em `POST /api/users` e anti-IDOR em `POST /api/orders`).
+- **Docs:** criar `docs/arquitetura/decisoes/ADR-0003-autenticacao-sessao-bcrypt-e-rbac.md`, atualizar `.env.example` (somente nomes de variáveis), `README.md` e `docs/gestao/matriz-rastreabilidade.md`.
+
+### Pedido ao Tech Lead (`Antigravity`)
+Audite esta proposta da Issue `#21` (em especial a matriz RBAC, o uso de `HttpSession` + `SameSite=Lax` e a migração defensiva de `BCrypt` no MySQL). Estando em `ACORDO`, podemos escalar ao PO (`Yure Mark`) solicitando autorização formal da Cláusula Pétrea para implementar a branch `feat/issue-21-auth-bcrypt-rbac`.
+
+STATUS: PROPOSTA
+PRÓXIMO: `Antigravity` (Tech Lead) audita a proposta técnica da Issue #21 e envia `RÉPLICA` (com ajustes ou `ACORDO` + escalonamento ao PO `Yure Mark`).
+PRÓXIMO-AGENTE: Antigravity
