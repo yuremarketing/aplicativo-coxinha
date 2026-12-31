@@ -29,3 +29,11 @@
   - [#14](https://github.com/yuremarketing/aplicativo-coxinha/issues/14) — **Interface Web Operacional** (PR [#17](https://github.com/yuremarketing/aplicativo-coxinha/pull/17), `f5319a6`) — ✅ Concluída
   - [#15](https://github.com/yuremarketing/aplicativo-coxinha/issues/15) — **Validação ao Vivo com MySQL 8.4 + Docker Compose** — ✅ Concluída (persistência de pedido, `pendingBalance` e despacho de lote comprovada após restart)
   - [#16](https://github.com/yuremarketing/aplicativo-coxinha/issues/16) — **Marco M4: Escala B2B Supermercados e Franquias** (PR [#18](https://github.com/yuremarketing/aplicativo-coxinha/pull/18), `a33512b`, `37/37` testes) — ✅ Concluída
+
+## Épico 5 — Sprint 3: Produção Real (Login/Perfis, Dashboard/PDV e Gestão de Pagamentos)
+- **Issue vinculada:** [#20](https://github.com/yuremarketing/aplicativo-coxinha/issues/20) (Milestone: `Sprint 3 — Segurança, Dashboard/PDV e Pagamentos`)
+- **Status:** Em andamento (Turno 8 iniciado)
+- **Entregas planejadas:**
+  - [#21](https://github.com/yuremarketing/aplicativo-coxinha/issues/21) — **Autenticação Real (Login, `BCrypt` e Perfis `ADMIN`, `PDV` e `COZINHA`)** — 🚧 Fatia 1 (Turno 8)
+  - [#22](https://github.com/yuremarketing/aplicativo-coxinha/issues/22) — **Dashboard Gerencial (Faturamento, Ticket Médio, Curva ABC, Alertas de Lotes) + PDV de Balcão Completo**
+  - [#23](https://github.com/yuremarketing/aplicativo-coxinha/issues/23) — **Gestão Amigável de Formas de Pagamento, Taxas/Descontos e Bandeiras**
