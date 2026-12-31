@@ -4,12 +4,16 @@ import com.coxinha.app.dto.SettlePenduraRequest;
 import com.coxinha.app.dto.UpdateCreditLimitRequest;
 import com.coxinha.app.exception.ResourceNotFoundException;
 import com.coxinha.app.model.User;
+import com.coxinha.app.model.UserRole;
 import com.coxinha.app.repository.UserRepository;
 import com.coxinha.app.service.UserCreditService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
@@ -23,10 +27,16 @@ public class UserController {
 
     private final UserRepository userRepository;
     private final UserCreditService userCreditService;
+    private final PasswordEncoder passwordEncoder;
 
-    public UserController(UserRepository userRepository, UserCreditService userCreditService) {
+    public UserController(
+            UserRepository userRepository,
+            UserCreditService userCreditService,
+            PasswordEncoder passwordEncoder
+    ) {
         this.userRepository = userRepository;
         this.userCreditService = userCreditService;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @GetMapping
@@ -45,8 +55,27 @@ public class UserController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Cadastrar novo usuário")
-    public User create(@Valid @RequestBody User user) {
+    public User create(@Valid @RequestBody User user, Authentication authentication) {
+        UserRole targetRole = user.getRole() != null
+                ? user.getRole()
+                : UserRole.fromStringOrDefault(user.getUserType(), UserRole.CUSTOMER);
+
+        boolean isAdmin = authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+        if (targetRole != UserRole.CUSTOMER && !isAdmin) {
+            throw new AccessDeniedException(
+                    "Apenas administradores podem cadastrar usuários com perfil " + targetRole + "."
+            );
+        }
+
         user.setId(null);
+        user.setRole(targetRole);
+        user.setUserType(targetRole.name());
+        if (user.getPassword() != null && !user.getPassword().isBlank()) {
+            user.setPassword(passwordEncoder.encode(user.getPassword()));
+        } else {
+            user.setPassword(null);
+        }
         user.setCreditLimit(user.getCreditLimit() != null
                 ? user.getCreditLimit().setScale(2, RoundingMode.HALF_UP)
                 : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));

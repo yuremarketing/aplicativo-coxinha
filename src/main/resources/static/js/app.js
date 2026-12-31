@@ -1,4 +1,5 @@
 const state = {
+  currentUser: null,
   products: [],
   users: [],
   orders: [],
@@ -9,6 +10,20 @@ const state = {
     onlyActive: true,
     orderStatus: ''
   }
+};
+
+const ROLE_TABS = {
+  ADMIN: ['tab-catalog', 'tab-kitchen', 'tab-pendura', 'tab-b2b'],
+  PDV: ['tab-catalog', 'tab-kitchen', 'tab-pendura'],
+  COZINHA: ['tab-kitchen'],
+  CUSTOMER: ['tab-catalog']
+};
+
+const ROLE_LABELS = {
+  ADMIN: 'ADMIN',
+  PDV: 'PDV',
+  COZINHA: 'COZINHA',
+  CUSTOMER: 'CLIENTE'
 };
 
 const MODALITY_LABELS = {
@@ -50,9 +65,11 @@ function showToast(message, type = 'success') {
 }
 
 async function api(url, options = {}) {
+  const { skipAuthRedirect = false, ...fetchOptions } = options;
   const res = await fetch(url, {
-    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
-    ...options
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', ...(fetchOptions.headers || {}) },
+    ...fetchOptions
   });
   const text = await res.text();
   let data = null;
@@ -64,12 +81,18 @@ async function api(url, options = {}) {
     }
   }
   if (!res.ok) {
+    if (res.status === 401 && !skipAuthRedirect) {
+      state.currentUser = null;
+      showLoginView('Sua sessão expirou ou requer autenticação. Entre novamente.');
+    }
     throw new Error(data?.message || `Erro HTTP ${res.status}`);
   }
   return data;
 }
 
 /* ---------- Tabs (Modern Web Guidance) ---------- */
+let selectTabFn = null;
+
 function setupTabs() {
   const tablist = document.querySelector('[role="tablist"]');
   const tabs = [...tablist.querySelectorAll('[role="tab"]')];
@@ -86,24 +109,92 @@ function setupTabs() {
     if (focus) targetTab.focus();
   }
 
+  selectTabFn = selectTab;
+
   tablist.addEventListener('click', (e) => {
     const tab = e.target.closest('[role="tab"]');
-    if (tab) selectTab(tab);
+    if (tab && !tab.hidden) selectTab(tab);
   });
 
   tablist.addEventListener('keydown', (e) => {
-    const current = tabs.indexOf(document.activeElement);
-    if (current < 0) return;
+    const visibleTabs = tabs.filter((t) => !t.hidden);
+    const current = visibleTabs.indexOf(document.activeElement);
+    if (current < 0 || !visibleTabs.length) return;
     let next = -1;
-    if (e.key === 'ArrowRight') next = (current + 1) % tabs.length;
-    if (e.key === 'ArrowLeft') next = (current - 1 + tabs.length) % tabs.length;
+    if (e.key === 'ArrowRight') next = (current + 1) % visibleTabs.length;
+    if (e.key === 'ArrowLeft') next = (current - 1 + visibleTabs.length) % visibleTabs.length;
     if (e.key === 'Home') next = 0;
-    if (e.key === 'End') next = tabs.length - 1;
+    if (e.key === 'End') next = visibleTabs.length - 1;
     if (next >= 0) {
       e.preventDefault();
-      selectTab(tabs[next], true);
+      selectTab(visibleTabs[next], true);
     }
   });
+}
+
+/* ---------- Authentication & Role-based UI ---------- */
+function showLoginView(errorMessage = '') {
+  document.getElementById('app-shell').hidden = true;
+  document.getElementById('auth-user-bar').hidden = true;
+  document.getElementById('login-view').hidden = false;
+  const errEl = document.getElementById('login-error');
+  if (errorMessage) {
+    errEl.textContent = errorMessage;
+    errEl.hidden = false;
+  } else {
+    errEl.textContent = '';
+    errEl.hidden = true;
+  }
+}
+
+function applyRoleVisibility(role) {
+  const allowed = ROLE_TABS[role] || ['tab-catalog'];
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  let firstVisible = null;
+  for (const tab of tabs) {
+    const visible = allowed.includes(tab.id);
+    tab.hidden = !visible;
+    const panel = document.getElementById(tab.dataset.panel);
+    if (!visible) panel.hidden = true;
+    if (visible && !firstVisible) firstVisible = tab;
+  }
+  if (firstVisible && selectTabFn) {
+    selectTabFn(firstVisible);
+  }
+  const userSelect = document.getElementById('checkout-user');
+  if (userSelect) {
+    userSelect.disabled = role === 'CUSTOMER';
+  }
+}
+
+async function enterAuthenticatedApp(user) {
+  state.currentUser = user;
+  document.getElementById('login-view').hidden = true;
+  document.getElementById('app-shell').hidden = false;
+  document.getElementById('auth-user-bar').hidden = false;
+  document.getElementById('auth-user-label').textContent =
+    `${user.name} · ${ROLE_LABELS[user.role] || user.role}`;
+
+  applyRoleVisibility(user.role);
+
+  const tasks = [];
+  if (user.role === 'ADMIN' || user.role === 'PDV' || user.role === 'CUSTOMER') {
+    tasks.push(loadCategories(), loadProducts());
+  }
+  if (user.role === 'ADMIN' || user.role === 'PDV') {
+    tasks.push(loadUsers(), loadOrders());
+  } else if (user.role === 'COZINHA') {
+    tasks.push(loadOrders());
+  } else if (user.role === 'CUSTOMER') {
+    state.users = [user];
+    renderUserSelect();
+    renderCart();
+  }
+  if (user.role === 'ADMIN') {
+    tasks.push(loadB2B());
+  }
+
+  await Promise.all(tasks);
 }
 
 /* ---------- Dialog light-dismiss fallback ---------- */
@@ -257,7 +348,14 @@ async function submitOrder() {
     });
     state.cart.clear();
     renderCart();
-    await Promise.all([loadOrders(), loadUsers()]);
+    const refreshTasks = [];
+    if (['ADMIN', 'PDV', 'COZINHA'].includes(state.currentUser?.role)) {
+      refreshTasks.push(loadOrders());
+    }
+    if (['ADMIN', 'PDV'].includes(state.currentUser?.role)) {
+      refreshTasks.push(loadUsers());
+    }
+    await Promise.all(refreshTasks);
     showToast(`Pedido #${order.id} confirmado (${fmt(order.total)})! Cozinha notificada.`);
   } catch (err) {
     showToast(err.message, 'error');
@@ -337,7 +435,11 @@ async function advanceOrderStatus(orderId, status) {
       method: 'PATCH',
       body: JSON.stringify({ status })
     });
-    await Promise.all([loadOrders(), loadUsers()]);
+    const refreshTasks = [loadOrders()];
+    if (['ADMIN', 'PDV'].includes(state.currentUser?.role)) {
+      refreshTasks.push(loadUsers());
+    }
+    await Promise.all(refreshTasks);
     showToast(`Pedido #${updated.id} atualizado para ${STATUS_LABELS[updated.status] || updated.status}.`);
   } catch (err) {
     showToast(err.message, 'error');
@@ -372,6 +474,10 @@ function updateSelectedUserCreditHint() {
     hint.textContent = '';
     return;
   }
+  if (user.creditLimit === undefined || user.pendingBalance === undefined) {
+    hint.textContent = `Pedido vinculado à sua conta (${user.email}).`;
+    return;
+  }
   const available = Math.max(0, Number(user.creditLimit || 0) - Number(user.pendingBalance || 0));
   hint.textContent = `Pendura: Limite ${fmt(user.creditLimit)} · Em aberto ${fmt(user.pendingBalance)} · Disponível ${fmt(available)}`;
 }
@@ -385,6 +491,7 @@ function renderPenduraTable() {
   document.getElementById('kpi-total-limit').textContent = fmt(totalLimit);
   document.getElementById('kpi-total-pending').textContent = fmt(totalPending);
 
+  const isAdmin = state.currentUser?.role === 'ADMIN';
   tbody.innerHTML = state.users.map((u) => {
     const available = Math.max(0, Number(u.creditLimit || 0) - Number(u.pendingBalance || 0));
     return `
@@ -396,7 +503,7 @@ function renderPenduraTable() {
         <td>${fmt(available)}</td>
         <td>
           <div class="table-actions">
-            <button type="button" class="btn-secondary" data-pendura-limit="${u.id}">Ajustar Limite</button>
+            ${isAdmin ? `<button type="button" class="btn-secondary" data-pendura-limit="${u.id}">Ajustar Limite</button>` : ''}
             <button type="button" class="btn-primary" data-pendura-settle="${u.id}" ${Number(u.pendingBalance) > 0 ? '' : 'disabled'}>
               Quitar Saldo
             </button>
@@ -647,14 +754,78 @@ async function loadB2B() {
   }
 }
 
+function wireAuthEvents() {
+  const form = document.getElementById('form-login');
+  const passwordInput = document.getElementById('login-password');
+  const toggleBtn = document.getElementById('toggle-password-btn');
+  const logoutBtn = document.getElementById('logout-btn');
+
+  toggleBtn?.addEventListener('click', () => {
+    const revealing = passwordInput.type === 'password';
+    passwordInput.type = revealing ? 'text' : 'password';
+    toggleBtn.setAttribute('aria-pressed', String(revealing));
+    toggleBtn.textContent = revealing ? 'Ocultar' : 'Mostrar';
+    toggleBtn.setAttribute('aria-label', revealing ? 'Ocultar senha' : 'Mostrar senha');
+  });
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errEl = document.getElementById('login-error');
+    const submitBtn = document.getElementById('login-submit-btn');
+    errEl.hidden = true;
+    submitBtn.disabled = true;
+
+    try {
+      const user = await api('/api/auth/login', {
+        method: 'POST',
+        skipAuthRedirect: true,
+        body: JSON.stringify({
+          email: form.email.value.trim(),
+          password: form.password.value
+        })
+      });
+      form.reset();
+      if (passwordInput.type === 'text') {
+        passwordInput.type = 'password';
+        toggleBtn?.setAttribute('aria-pressed', 'false');
+        if (toggleBtn) toggleBtn.textContent = 'Mostrar';
+      }
+      await enterAuthenticatedApp(user);
+      showToast(`Bem-vindo(a), ${user.name}!`);
+    } catch (err) {
+      errEl.textContent = err.message || 'Falha ao autenticar.';
+      errEl.hidden = false;
+    } finally {
+      submitBtn.disabled = false;
+    }
+  });
+
+  logoutBtn?.addEventListener('click', async () => {
+    try {
+      await api('/api/auth/logout', { method: 'POST', skipAuthRedirect: true });
+    } catch {
+      // ignora erro de rede ao limpar sessão local
+    }
+    state.currentUser = null;
+    state.users = [];
+    state.orders = [];
+    state.cart.clear();
+    renderCart();
+    showLoginView();
+    showToast('Sessão encerrada com sucesso.');
+  });
+}
+
 async function init() {
   setupTabs();
   setupDialogFallbacks();
+  wireAuthEvents();
   wireEvents();
   try {
-    await Promise.all([loadCategories(), loadProducts(), loadUsers(), loadOrders(), loadB2B()]);
-  } catch (err) {
-    showToast(`Falha ao carregar dados iniciais: ${err.message}`, 'error');
+    const user = await api('/api/auth/me', { skipAuthRedirect: true });
+    await enterAuthenticatedApp(user);
+  } catch {
+    showLoginView();
   }
 }
 

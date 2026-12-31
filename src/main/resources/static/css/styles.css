@@ -73,7 +73,91 @@ body {
 
 .topbar-links {
   display: flex;
+  align-items: center;
+  flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+.auth-user-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.auth-user-chip {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #fff;
+  background: rgb(200 100 22 / 0.35);
+  border: 1px solid rgb(200 100 22 / 0.7);
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+}
+
+.chip-btn {
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #fff;
+  background: transparent;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 0.35);
+  cursor: pointer;
+}
+
+.chip-btn:hover {
+  background: rgb(255 255 255 / 0.14);
+}
+
+.login-shell {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 2rem 0 3rem;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 420px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  box-shadow: var(--shadow);
+}
+
+.login-header {
+  margin-bottom: 1.1rem;
+}
+
+.login-header h2 {
+  margin: 0 0 0.3rem;
+  font-size: 1.25rem;
+}
+
+.password-field {
+  display: flex;
+  gap: 0.45rem;
+}
+
+.password-field input {
+  flex: 1;
+  min-width: 0;
+}
+
+.btn-password-toggle {
+  white-space: nowrap;
+}
+
+.login-error {
+  margin: 0 0 0.85rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 0.84rem;
+  font-weight: 600;
 }
 
 .chip-link {
@@ -336,6 +420,7 @@ body {
 
 input[type="text"],
 input[type="email"],
+input[type="password"],
 input[type="tel"],
 input[type="number"],
 select {

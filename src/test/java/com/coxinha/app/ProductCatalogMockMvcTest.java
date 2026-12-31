@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -85,6 +86,7 @@ class ProductCatalogMockMvcTest {
     }
 
     @Test
+    @WithMockUser(roles = "ADMIN")
     void shouldCreateProductWithHybridMetadataAndSupportLegacyPayloadDefaults() throws Exception {
         String unique = UUID.randomUUID().toString().substring(0, 8);
         Long createdHybridId = null;
@@ -149,6 +151,7 @@ class ProductCatalogMockMvcTest {
     }
 
     @Test
+    @WithMockUser(roles = "ADMIN")
     void shouldRejectNonPositiveUnitQuantityOrWeight() throws Exception {
         String invalidQuantityPayload = """
                 {

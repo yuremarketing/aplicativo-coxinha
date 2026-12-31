@@ -5,10 +5,13 @@ import com.coxinha.app.dto.OrderResponse;
 import com.coxinha.app.dto.UpdateOrderStatusRequest;
 import com.coxinha.app.model.OrderStatus;
 import com.coxinha.app.pattern.facade.OrderCheckoutFacade;
+import com.coxinha.app.security.CustomUserDetails;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -27,8 +30,25 @@ public class OrderController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Criar pedido (checkout completo com Design Patterns)")
-    public OrderResponse createOrder(@Valid @RequestBody CreateOrderRequest request) {
+    public OrderResponse createOrder(
+            @Valid @RequestBody CreateOrderRequest request,
+            Authentication authentication
+    ) {
+        if (authentication != null && isCustomerOnly(authentication)) {
+            if (!(authentication.getPrincipal() instanceof CustomUserDetails customUser)
+                    || !customUser.getId().equals(request.userId())) {
+                throw new AccessDeniedException("Clientes só podem registrar pedidos para a própria conta.");
+            }
+        }
         return checkoutFacade.checkout(request);
+    }
+
+    private boolean isCustomerOnly(Authentication authentication) {
+        boolean isCustomer = authentication.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_CUSTOMER".equals(a.getAuthority()));
+        boolean isStaff = authentication.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()) || "ROLE_PDV".equals(a.getAuthority()));
+        return isCustomer && !isStaff;
     }
 
     @GetMapping

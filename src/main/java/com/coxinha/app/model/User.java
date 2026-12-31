@@ -13,6 +13,7 @@ import lombok.NoArgsConstructor;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.util.Locale;
 
 @Entity
 @Table(name = "users")
@@ -38,6 +39,10 @@ public class User {
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String password;
 
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private UserRole role;
+
     private String userType;
     private String phone;
 
@@ -55,7 +60,17 @@ public class User {
     private LocalDateTime createdAt = LocalDateTime.now();
 
     @PrePersist
+    @PreUpdate
     void normalizeDefaults() {
+        if (email != null) {
+            email = email.trim().toLowerCase(Locale.ROOT);
+        }
+
+        if (role == null) {
+            role = UserRole.fromStringOrDefault(userType, UserRole.CUSTOMER);
+        }
+        userType = role.name();
+
         if (creditLimit == null) {
             creditLimit = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
         } else {
