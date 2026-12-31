@@ -97,6 +97,10 @@ public class SecurityConfig {
                         // Dashboard Gerencial & Fechamento de Caixa do PDV
                         .requestMatchers(HttpMethod.GET, "/api/dashboard", "/api/dashboard/**").hasAnyRole("ADMIN", "PDV")
 
+                        // Formas de Pagamento, Taxas/Descontos e Bandeiras
+                        .requestMatchers(HttpMethod.GET, "/api/payment-configs", "/api/payment-configs/**").permitAll()
+                        .requestMatchers(HttpMethod.PUT, "/api/payment-configs/*").hasRole("ADMIN")
+
                         // Fail-closed por padrão
                         .anyRequest().authenticated()
                 );

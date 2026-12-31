@@ -9,6 +9,7 @@ import com.coxinha.app.model.Order;
 import com.coxinha.app.model.OrderItem;
 import com.coxinha.app.model.OrderStatus;
 import com.coxinha.app.model.PaymentMethod;
+import com.coxinha.app.model.PaymentMethodConfig;
 import com.coxinha.app.model.Product;
 import com.coxinha.app.model.User;
 import com.coxinha.app.pattern.chain.OrderValidationChain;
@@ -21,6 +22,7 @@ import com.coxinha.app.pattern.strategy.PaymentStrategy;
 import com.coxinha.app.pattern.strategy.PaymentStrategyFactory;
 import com.coxinha.app.repository.OrderRepository;
 import com.coxinha.app.repository.UserRepository;
+import com.coxinha.app.service.PaymentConfigService;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,6 +45,7 @@ public class OrderCheckoutFacade {
 
     private final OrderValidationChain validationChain;
     private final PaymentStrategyFactory paymentStrategyFactory;
+    private final PaymentConfigService paymentConfigService;
     private final OrderRepository orderRepository;
     private final UserRepository userRepository;
     private final ApplicationEventPublisher eventPublisher;
@@ -50,12 +53,14 @@ public class OrderCheckoutFacade {
     public OrderCheckoutFacade(
             OrderValidationChain validationChain,
             PaymentStrategyFactory paymentStrategyFactory,
+            PaymentConfigService paymentConfigService,
             OrderRepository orderRepository,
             UserRepository userRepository,
             ApplicationEventPublisher eventPublisher
     ) {
         this.validationChain = validationChain;
         this.paymentStrategyFactory = paymentStrategyFactory;
+        this.paymentConfigService = paymentConfigService;
         this.orderRepository = orderRepository;
         this.userRepository = userRepository;
         this.eventPublisher = eventPublisher;
@@ -89,9 +94,10 @@ public class OrderCheckoutFacade {
         // 3. Consulta o Singleton de precificação para calcular o frete
         BigDecimal deliveryFee = DeliveryPricingConfig.getInstance().calculateDeliveryFee(subtotal);
 
-        // 4. Seleciona e executa a Strategy de pagamento adequada
+        // 4. Seleciona e executa a Strategy de pagamento com a configuração comercial dinâmica (Issue #23)
         PaymentStrategy strategy = paymentStrategyFactory.getStrategy(request.paymentMethod());
-        PaymentResult paymentResult = strategy.calculate(subtotal, deliveryFee);
+        PaymentMethodConfig paymentConfig = paymentConfigService.findEntityOrDefault(request.paymentMethod());
+        PaymentResult paymentResult = strategy.calculate(subtotal, deliveryFee, paymentConfig);
 
         order.setSubtotal(paymentResult.subtotal());
         order.setDeliveryFee(paymentResult.deliveryFee());
