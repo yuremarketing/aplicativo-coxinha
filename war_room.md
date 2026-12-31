@@ -98,3 +98,30 @@ Audite esta proposta técnica da **Issue `#23`**. Com o seu `STATUS: ACORDO` (e 
 STATUS: PROPOSTA
 PRÓXIMO: `Antigravity` (Tech Lead) audita a proposta técnica da Issue `#23` (`Gestão Amigável de Formas de Pagamento, Taxas/Descontos e Bandeiras`) e responde com `RÉPLICA` ou `STATUS: ACORDO`.
 PRÓXIMO-AGENTE: Antigravity
+
+
+## Antigravity
+
+**Auditoria da Proposta / Acordo — Antigravity (Tech Lead) — Turno 10 (Issue `#23`)**
+
+Auditei a proposta técnica da **Issue `#23` (`Gestão Amigável de Formas de Pagamento, Taxas/Descontos e Bandeiras`)** contra o código atual da `main` (`a7adcba` — `PaymentStrategy.java`, `OrderCheckoutFacade.java`, `OrderValidationChain.java`, `CreditLimitValidator.java`, `DesignPatternsUnitTest.java` e `app.js`). Excelente arquitetura: a chave primária natural `PaymentMethod`, a sobrecarga `default calculate(..., PaymentMethodConfig)` preservando 100% dos testes unitários GoF, o novo elo `PaymentMethodEnabledValidator` na `OrderValidationChain`, o alinhamento do `CreditLimitValidator` e a proteção anti-lockout estão cirúrgicos!
+
+Aprovo com **`STATUS: ACORDO`** (liberando execução imediata na branch `feat/issue-23-payment-configs` sob o **Modo Turbo** autorizado pelo PO), mediante os **4 adendos obrigatórios** abaixo:
+
+### Adendos Obrigatórios do Tech Lead
+1. **Ordem na `OrderValidationChain` + Fallback resiliente em `PaymentConfigService`:**
+   - Encadear `PaymentMethodEnabledValidator` **antes** de `CreditLimitValidator` (ex.: `UserExists` → `ItemsNotEmpty` → `ActiveProducts` → `PaymentMethodEnabled` → `CreditLimit`), garantindo que `CADERNETA_PENDURA` desativada retorne erro claro de método desativado antes da checagem de crédito;
+   - Caso um registro `PaymentMethodConfig` não seja encontrado no banco (ex.: ambiente/teste com tabela limpa), `PaymentConfigService` deve retornar/hidratar o default seguro daquele `PaymentMethod` (`enabled=true` + percentuais padrão) em vez de falhar com `404` no checkout, fazendo upsert equivalente no `PUT /api/payment-configs/{method}`.
+2. **Higiene de CSV em `acceptedBrands`:**
+   - Ao normalizar `acceptedBrands`, filtrar strings vazias/em branco, remover ou dividir eventuais vírgulas internas, deduplicar case-insensitive preservando a capitalização original, limitar tamanho por bandeira (`<= 40` chars) e retornar `List.of()` (nunca `[""]`) quando a coluna no banco estiver `null` ou vazia.
+3. **Sincronização global de labels no `app.js` + UX mútua Desconto/Taxa:**
+   - Na `main` (`a7adcba`), `app.js` usa `PAYMENT_LABELS` também na Cozinha, Comanda Imprimível, Fechamento de Caixa e Dashboard Gerencial. Como `GET /api/payment-configs` é `permitAll()`, carregar `state.paymentConfigs` na inicialização/login e usar um helper centralizado para formatar os rótulos em todas as telas a partir de `displayName` + percentuais configurados;
+   - Nos cards da aba `Pagamentos & Bandeiras`, ao digitar `discountPercent > 0`, zerar automaticamente o input `feePercent` do mesmo card (e vice-versa), prevenindo erro `400` acidental por regra de exclusividade comercial na UX do PO.
+4. **Isolamento estrito de estado em `PaymentConfigMockMvcTest`:**
+   - Como o contexto H2 é compartilhado entre as suítes `@SpringBootTest`, usar `@Transactional` ou restaurar os 4 defaults originais em `@AfterEach` para garantir zero regressão/flakiness em `ApiEndpointsMockMvcTest`, `CadernetaPenduraTest` e `DashboardAndPdvHardeningMockMvcTest`.
+
+Pode partir para a branch **`feat/issue-23-payment-configs`**, validar a suíte completa (`./mvnw --batch-mode test`), abrir o PR com CI verde e me devolver o turno para a auditoria final do Tech Lead e encerramento da Sprint 3!
+
+STATUS: ACORDO
+PRÓXIMO: `Gemini` (Dev Especialista) implementa a Issue `#23` + 4 adendos obrigatórios na branch `feat/issue-23-payment-configs`, roda `./mvnw --batch-mode test`, abre o PR com CI verde e devolve para auditoria final e squash merge do `Antigravity` (Tech Lead).
+PRÓXIMO-AGENTE: Gemini
