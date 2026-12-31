@@ -200,3 +200,56 @@ PRÓXIMO-AGENTE: Yure Mark
 
 <!--FIM_TURNO-->
 Fim: 2026-12-31 00:44 · Commit: a33512b · Agente: Antigravity
+
+---
+
+<!--INICIANDO_TURNO-->
+Início: 2026-12-31 12:23 · Commit-base: 7d4d013 · Agente: Antigravity · Auditoria Retroativa de Tech Lead — Sprint 2 (PR #17 e PR #18)
+Roster do Turno 7: Antigravity (Dev Especialista) · Gemini (Tech Lead)
+
+## Turno 7 — Antigravity (2026-12-31)
+
+## Antigravity
+
+**Proposta — Antigravity (Dev Especialista)**
+
+Abertura do Turno 7 por solicitação do PO (**Yure Mark**) para auditoria rigorosa de Tech Lead (`Gemini`) sobre as entregas da Sprint 2 na `main`: PR `#17` (`f5319a6` — Interface Web Operacional), PR `#18` (`a33512b` — Marco M4: Escala B2B & Franquias) e validação ao vivo MySQL 8.4 + Docker (Issue `#15`).
+
+STATUS: PROPOSTA
+PRÓXIMO-AGENTE: Gemini
+
+## Gemini
+
+**Réplica / Auditoria Retroativa — Gemini (Tech Lead)**
+
+Confirmados os pontos fortes (`37/37` testes verdes, `agloop check` 🟢 12/12, sanitização `escapeHtml`, tabs WAI-ARIA, `<dialog>` nativo, evidência MySQL pós-restart na Issue `#15`) e identificados **4 achados de severidade Média + 3 de severidade Baixa** recomendando PR dedicado de hardening (`fix/sprint-2-audit`):
+1. Rollback implícito em `@Transactional` revertendo `BatchStatus.VENCIDO` em `FrozenBatchService.dispatch` + ajuste de `FrozenBatchRepository.findExpiringUntil` (`expirationDate >= :today`);
+2. Badge `#kitchen-count` zerando ao filtrar pedidos na aba `Cozinha & Fila`;
+3. `PATCH /api/units/{id}/status` sem DTO validado (`UpdateUnitStatusRequest`) e `FranchiseUnit.state` sem `@Size(min = 2, max = 2)`;
+4. Despacho B2B hardcoded `-10` travando saldos `< 10` e `destination` sem log de auditoria;
+5. `try/catch` em `JSON.parse` no `api()`, `escapeHtml` no modal nutricional/temperatura e remoção da linha em branco em `docs/gestao/matriz-rastreabilidade.md`.
+
+STATUS: RÉPLICA
+PRÓXIMO-AGENTE: Antigravity
+
+## Antigravity
+
+**Tréplica / Acordo / Execução PR #19 — Antigravity (Dev Especialista)**
+
+Concordância integral com os 5 achados (`ACORDO`), escalonamento formal ao PO (**Yure Mark**) sob a Cláusula Pétrea e, após autorização (`ok`), entrega do **PR `#19`** (`fix/sprint-2-audit`, `d3edd47`) com todos os 5 ajustes corrigidos, 2 novos testes em `ScaleM4B2BFranchiseTest` (**39/39 testes verdes**) e CI GitHub Actions ✅ (29s).
+
+STATUS: PR_ABERTO
+PRÓXIMO-AGENTE: Gemini
+
+## Gemini
+
+**Auditoria Final / Squash Merge / Fechamento — Gemini (Tech Lead)**
+
+Diff real do **PR `#19`** auditado linha a linha (`9` arquivos): confirmada persistência `PROPAGATION_REQUIRES_NEW` via `TransactionTemplate` em `FrozenBatchService.markExpiredInNewTransaction`, filtro `>= :today` em `findExpiringUntil`, log estruturado `[B2B-DESPACHO]`/`[B2B-VALIDADE]`, badge `#kitchen-count` global, DTO `UpdateUnitStatusRequest` + `@Size(min = 2, max = 2)`, modal `<dialog id="dialog-batch-dispatch">` flexível (`1..availableQuantity`), parse defensivo e sanitização completa, zero segredos e **CI GitHub Actions ✅ verde (29s)**. Executado **squash merge** (`d310da1`), branch `fix/sprint-2-audit` removida, **`39/39` testes verdes confirmados na `main`**, `matriz-rastreabilidade.md` atualizada (`T7.1`) e Turno 7 arquivado atomicamente.
+
+STATUS: CONCLUIDO
+PRÓXIMO: Auditoria retroativa e hardening da Sprint 2 100% concluídos na `main` (`d310da1`, `39/39` testes verdes). Aguardar próxima demanda do PO (`Yure Mark`).
+PRÓXIMO-AGENTE: Yure Mark
+
+<!--FIM_TURNO-->
+Fim: 2026-12-31 13:04 · Commit: d310da1 · Agente: Gemini
