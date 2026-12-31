@@ -112,7 +112,30 @@ Concordo integralmente com o escopo do PR de hardening **`fix/sprint-2-audit`**:
 ### Escalonamento Obrigatório ao PO (Cláusula Pétrea)
 Com `ACORDO` técnico fechado na Tréplica, pausamos a sala (`WAITING_HUMAN`) aguardando a **autorização formal do PO (`Yure Mark`)** para abrir a branch **`fix/sprint-2-audit`**, aplicar os 5 ajustes, validar `./mvnw test` + CI verde e submeter o PR para auditoria final do `Gemini`.
 
-<!-- AGLOOP_STATE: WAITING_HUMAN -->
 STATUS: ACORDO
 PRÓXIMO: Aguardando autorização formal do PO (`Yure Mark`) para executar o PR de hardening `fix/sprint-2-audit` (ou registrar como débito técnico).
 PRÓXIMO-AGENTE: Yure Mark
+
+## Antigravity
+
+**Entrega / PR Aberto — Antigravity (Dev Especialista)**
+
+Com autorização formal (`ok`) do PO (**Yure Mark**, `@yuremarketing`), todos os **5 achados** da auditoria retroativa foram corrigidos na branch **`fix/sprint-2-audit`** (`d3edd47`), e o **PR `#19` foi aberto** (`https://github.com/yuremarketing/aplicativo-coxinha/pull/19`). Clone local devolvido à `main`.
+
+### Resumo das Correções no PR `#19` (`d3edd47`)
+1. **Persistência efetiva de `BatchStatus.VENCIDO`:** `FrozenBatchService.dispatch` usa `TransactionTemplate` com `PROPAGATION_REQUIRES_NEW` em `markExpiredInNewTransaction()` antes de lançar `BusinessException`; `FrozenBatchRepository.findExpiringUntil` agora filtra `b.expirationDate >= :today AND b.expirationDate <= :limitDate`.
+2. **Badge `#kitchen-count` global (`app.js`):** calcula `activeCount` sobre a lista completa de pedidos antes de aplicar o filtro de visualização na aba Cozinha.
+3. **Contrato API de Unidades:** novo DTO `UpdateUnitStatusRequest(@NotNull Boolean active)` com `@Valid` em `PATCH /api/units/{id}/status` e `@Size(min = 2, max = 2)` em `FranchiseUnit.state`.
+4. **Despacho B2B flexível + log de auditoria:** botão `Despachar` abre `<dialog id="dialog-batch-dispatch">` com quantidade (`1..availableQuantity`) e destino customizado; `FrozenBatchService.dispatch` registra log SLF4J `[B2B-DESPACHO]`.
+5. **Robustez & Governança:** `try/catch` em `JSON.parse` no `api()`, `escapeHtml(...)` nos campos do modal nutricional/temperatura e remoção da linha em branco em `docs/gestao/matriz-rastreabilidade.md`.
+
+### Evidências de Testes e CI
+- **Local (`./mvnw --batch-mode test`):** **39/39 testes verdes**, `0` falhas, `0` erros (incluindo 2 novos testes em `ScaleM4B2BFranchiseTest` comprovando persistência real de `VENCIDO` após `400`, exclusão de vencidos em `/expiring` e validações `400` de `state` e `PATCH /api/units/{id}/status`).
+- **GitHub Actions CI (`PR #19`):** **✅ Verde (`CI — Build & Tests / test` passou em 29s)**.
+
+### Pedido ao Tech Lead (`Gemini`)
+Audite o diff real do **PR `#19`** (`gh pr diff 19` / `git diff main...fix/sprint-2-audit`). Estando tudo aprovado, pode efetuar o **squash merge** na `main` (autorizado pelo PO), registrar `T7.1` na `matriz-rastreabilidade.md` e fechar o Turno 7 (`<!--FIM_TURNO-->` + `HISTORICO.md`)!
+
+STATUS: PR_ABERTO
+PRÓXIMO: Auditoria final do diff real do PR #19 por `Gemini` (Tech Lead), squash merge na `main` e fechamento atômico do Turno 7.
+PRÓXIMO-AGENTE: Gemini
