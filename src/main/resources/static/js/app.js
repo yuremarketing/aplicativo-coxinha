@@ -543,6 +543,80 @@ function wireEvents() {
       showToast(err.message, 'error');
     }
   });
+
+  document.getElementById('refresh-b2b-btn')?.addEventListener('click', loadB2B);
+
+  document.getElementById('batches-tbody')?.addEventListener('click', async (e) => {
+    const dispatchBtn = e.target.closest('[data-dispatch-batch]');
+    const labelBtn = e.target.closest('[data-nutrition-product]');
+    if (dispatchBtn) {
+      const batchId = Number(dispatchBtn.dataset.dispatchBatch);
+      try {
+        await api(`/api/batches/${batchId}/dispatch`, {
+          method: 'POST',
+          body: JSON.stringify({ quantity: 10, destination: 'Despacho B2B' })
+        });
+        await loadB2B();
+        showToast('Despacho de 10 pacotes registrado com sucesso!');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+    if (labelBtn) {
+      const productId = Number(labelBtn.dataset.nutritionProduct);
+      try {
+        const label = await api(`/api/products/${productId}/nutrition-label`);
+        document.getElementById('dialog-nutrition-title').textContent = `Rótulo — ${label.productName}`;
+        document.getElementById('nutrition-content').innerHTML = `
+          <p><strong>Porção:</strong> ${escapeHtml(label.portionDescription)}</p>
+          <p><strong>Valor energético:</strong> ${label.energyKcal} kcal</p>
+          <p><strong>Carboidratos:</strong> ${label.carbsGrams} g · <strong>Proteínas:</strong> ${label.proteinsGrams} g · <strong>Gorduras totais:</strong> ${label.totalFatGrams} g · <strong>Sódio:</strong> ${label.sodiumMg} mg</p>
+          <p><strong>Alergênicos:</strong> ${escapeHtml(label.allergens || 'Não informado')}</p>
+          <p><strong>Conservação:</strong> ${escapeHtml(label.storageInstructions)}</p>
+        `;
+        document.getElementById('dialog-nutrition').showModal();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+  });
+}
+
+async function loadB2B() {
+  const [batches, units] = await Promise.all([api('/api/batches'), api('/api/units')]);
+  const batchesTbody = document.getElementById('batches-tbody');
+  const unitsTbody = document.getElementById('units-tbody');
+
+  if (batchesTbody) {
+    batchesTbody.innerHTML = batches.map((b) => `
+      <tr>
+        <td><strong>${escapeHtml(b.batchCode)}</strong><br><small>${b.storageTempCelsius}°C</small></td>
+        <td>${escapeHtml(b.productName)}</td>
+        <td>${escapeHtml(b.originUnitCode)}</td>
+        <td>${escapeHtml(b.expirationDate)}</td>
+        <td><strong>${b.availableQuantity}</strong> / ${b.initialQuantity}</td>
+        <td><span class="status-badge status-${b.status === 'DISPONIVEL' ? 'DELIVERED' : 'CANCELLED'}">${escapeHtml(b.status)}</span></td>
+        <td>
+          <div class="table-actions">
+            <button type="button" class="btn-primary" data-dispatch-batch="${b.id}" ${b.availableQuantity >= 10 && b.status === 'DISPONIVEL' ? '' : 'disabled'}>-10 B2B</button>
+            <button type="button" class="btn-secondary" data-nutrition-product="${b.productId}">Rótulo</button>
+          </div>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  if (unitsTbody) {
+    unitsTbody.innerHTML = units.map((u) => `
+      <tr>
+        <td><strong>${escapeHtml(u.code)}</strong></td>
+        <td>${escapeHtml(u.name)}</td>
+        <td>${escapeHtml(u.unitType)}</td>
+        <td>${escapeHtml(u.city)} / ${escapeHtml(u.state)}</td>
+        <td><span class="status-badge ${u.active ? 'status-DELIVERED' : 'status-CANCELLED'}">${u.active ? 'ATIVA' : 'INATIVA'}</span></td>
+      </tr>
+    `).join('');
+  }
 }
 
 async function init() {
@@ -550,7 +624,7 @@ async function init() {
   setupDialogFallbacks();
   wireEvents();
   try {
-    await Promise.all([loadCategories(), loadProducts(), loadUsers(), loadOrders()]);
+    await Promise.all([loadCategories(), loadProducts(), loadUsers(), loadOrders(), loadB2B()]);
   } catch (err) {
     showToast(`Falha ao carregar dados iniciais: ${err.message}`, 'error');
   }
