@@ -32,8 +32,8 @@
 
 ## Épico 5 — Sprint 3: Produção Real (Login/Perfis, Dashboard/PDV e Gestão de Pagamentos)
 - **Issue vinculada:** [#20](https://github.com/yuremarketing/aplicativo-coxinha/issues/20) (Milestone: `Sprint 3 — Segurança, Dashboard/PDV e Pagamentos`)
-- **Status:** Em andamento (Fatia 1 concluída — Issue `#21` entregue no Turno 8)
+- **Status:** Em andamento (Modo Turbo — Fatias 1 e 2 concluídas: Issues `#21` e `#22` entregues; Fatia 3 `#23` em andamento no Turno 10)
 - **Entregas:**
   - [#21](https://github.com/yuremarketing/aplicativo-coxinha/issues/21) — **Autenticação Real (Login, `BCrypt` e Perfis `ADMIN`, `PDV` e `COZINHA`)** (PR [#24](https://github.com/yuremarketing/aplicativo-coxinha/pull/24), `9840781`, `44/44` testes) — ✅ Concluída
-  - [#22](https://github.com/yuremarketing/aplicativo-coxinha/issues/22) — **Dashboard Gerencial (Faturamento, Ticket Médio, Curva ABC, Alertas de Lotes) + PDV de Balcão Completo** — 🔜 Próxima fatia (Turno 9)
-  - [#23](https://github.com/yuremarketing/aplicativo-coxinha/issues/23) — **Gestão Amigável de Formas de Pagamento, Taxas/Descontos e Bandeiras** — ⏳ Planejada
+  - [#22](https://github.com/yuremarketing/aplicativo-coxinha/issues/22) — **Dashboard Gerencial (Faturamento, Ticket Médio, Curva ABC, Alertas de Lotes) + PDV de Balcão Completo** (PR [#25](https://github.com/yuremarketing/aplicativo-coxinha/pull/25), `a7adcba`, `48/48` testes) — ✅ Concluída
+  - [#23](https://github.com/yuremarketing/aplicativo-coxinha/issues/23) — **Gestão Amigável de Formas de Pagamento, Taxas/Descontos e Bandeiras** — 🚧 Fatia 3 (Turno 10)
