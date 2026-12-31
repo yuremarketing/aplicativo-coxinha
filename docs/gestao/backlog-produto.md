@@ -21,3 +21,11 @@
   - [#7](https://github.com/yuremarketing/aplicativo-coxinha/issues/7) — **Pagamento `CADERNETA_PENDURA` (Strategy + `CreditLimitValidator` na Chain + baixa/quitação)** — ✅ Concluída (PR [#10](https://github.com/yuremarketing/aplicativo-coxinha/pull/10), `697de55`, `24/24` testes)
   - [#8](https://github.com/yuremarketing/aplicativo-coxinha/issues/8) — **Catálogo Real Híbrido** (Clássicos brasileiros + linha *Sabores do Oriente*, combos 12/50/100 un., pacotes congelados 25/50 un., gramatura e alergênicos) — ✅ Concluída (PR [#11](https://github.com/yuremarketing/aplicativo-coxinha/pull/11), `b04255e`, `29/29` testes)
   - [#9](https://github.com/yuremarketing/aplicativo-coxinha/issues/9) — **Ciclo de Vida Operacional do Pedido (`PATCH /api/orders/{id}/status`) + Ambiente MySQL Persistente (`docker-compose.yml`)** — ✅ Concluída (PR [#12](https://github.com/yuremarketing/aplicativo-coxinha/pull/12), `34f9565`, `33/33` testes)
+
+## Épico 4 — Sprint 2: Interface Web Operacional, MySQL ao Vivo e Escala M4 (B2B/Franquias)
+- **Issue vinculada:** [#13](https://github.com/yuremarketing/aplicativo-coxinha/issues/13) (Milestone: `Sprint 2 — Interface Web, MySQL ao Vivo e Escala M4`)
+- **Status:** ✅ Concluído (Turno 6 — autorização explícita do PO, CI verde `37/37` e persistência MySQL 8.4 validada ao vivo)
+- **Entregas:**
+  - [#14](https://github.com/yuremarketing/aplicativo-coxinha/issues/14) — **Interface Web Operacional** (PR [#17](https://github.com/yuremarketing/aplicativo-coxinha/pull/17), `f5319a6`) — ✅ Concluída
+  - [#15](https://github.com/yuremarketing/aplicativo-coxinha/issues/15) — **Validação ao Vivo com MySQL 8.4 + Docker Compose** — ✅ Concluída (persistência de pedido, `pendingBalance` e despacho de lote comprovada após restart)
+  - [#16](https://github.com/yuremarketing/aplicativo-coxinha/issues/16) — **Marco M4: Escala B2B Supermercados e Franquias** (PR [#18](https://github.com/yuremarketing/aplicativo-coxinha/pull/18), `a33512b`, `37/37` testes) — ✅ Concluída
