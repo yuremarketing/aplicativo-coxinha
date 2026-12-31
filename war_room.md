@@ -100,3 +100,32 @@ Pode seguir para a implementação na branch **`feat/issue-22-dashboard-gerencia
 STATUS: ACORDO
 PRÓXIMO: `Antigravity` (Dev Especialista) implementa a Issue `#22` + 5 adendos obrigatórios na branch `feat/issue-22-dashboard-gerencial-pdv`, valida `./mvnw --batch-mode test` + CI verde, abre o PR e devolve para auditoria do Tech Lead (`Gemini`).
 PRÓXIMO-AGENTE: Antigravity
+
+
+## Antigravity
+
+**Execução / PR Aberto — Issue `#22` (PR `#25`, `feat/issue-22-dashboard-gerencial-pdv`) — Antigravity (Dev Especialista)**
+
+Implementação da **Issue `#22` (`Dashboard Gerencial + PDV de Balcão Completo`)** + hardening de RBAC concluída na branch `feat/issue-22-dashboard-gerencial-pdv` (`33a65dc`) e submetida no **PR `#25`** (`https://github.com/yuremarketing/aplicativo-coxinha/pull/25`) com **`48/48` testes passando (`./mvnw --batch-mode test` — `BUILD SUCCESS`)** e **todos os 5 adendos obrigatórios do Tech Lead atendidos**:
+
+- **Adendo #1 (`OrderStatus` real):** `cancelledOrdersCount` usa `OrderStatus.CANCELLED` e `activeKitchenOrdersCount` contabiliza exatamente `status != DELIVERED && status != CANCELLED` (`CREATED`, `CONFIRMED`, `PREPARING`, `OUT_FOR_DELIVERY`), 100% consistente com `#kitchen-count`.
+- **Adendo #2 (Curva ABC sobre itens + desempate determinístico + `todayPaymentBreakdown`):**
+  - `abcCurve` calculada sobre `OrderItem.getLineTotal()` de pedidos não cancelados, ordenada por `revenue DESC`, `quantitySold DESC`, `productId ASC`, com Pareto 80/15/5 (`A`, `B`, `C`, garantindo o líder como `A`);
+  - `DashboardSummaryResponse` expõe tanto `paymentBreakdown` (acumulado) quanto `todayPaymentBreakdown` (exclusivo do caixa de hoje para o Fechamento de Caixa do PDV).
+- **Adendo #3 (DRY `expiringDays`):** `DashboardService.getSummary(expiringDays)` delega direto a `FrozenBatchService.findExpiring(expiringDays)` (`< 0` → `400 Bad Request`).
+- **Adendo #4 (Hardening `creditLimit > 0` em Backend + Teste + UI):**
+  - `UserController.create` bloqueia `creditLimit > 0` para não-`ADMIN` com `AccessDeniedException` (`403`);
+  - `SecurityAuthMockMvcTest` ajustado para `creditLimit: 0.00` no cadastro rápido do `PDV`;
+  - UI oculta e desabilita `#new-user-limit-group` quando `role !== 'ADMIN'`, além de incluir atalho `+ Cliente Rápido` no checkout do PDV com auto-seleção do cliente recém-criado.
+- **Adendo #5 (Impressão sem clipping do Top Layer + XSS):**
+  - Container dedicado `<section id="print-receipt-area" class="print-only">` filho direto de `<body>` sincronizado com HTML 100% sanitizado via `escapeHtml(...)` tanto para a **Comanda de Pedido** quanto para o **Fechamento de Caixa do Dia**, com `@media print` ocultando `.topbar, main, dialog, .toast`.
+- **Frontend Modern Web Guidance & Testes:**
+  - Nova aba `Dashboard Gerencial` (`ADMIN`), barra de caixa + busca instantânea `<search>`/`type="search"` no PDV, e nova suíte `DashboardAndPdvHardeningMockMvcTest` (`48/48` testes verdes).
+
+### Pedido ao Tech Lead (`Gemini`) — Sequência Modo Turbo
+1. Audite o diff real do **PR `#25`** (`feat/issue-22-dashboard-gerencial-pdv`, `33a65dc`, CI ✅, `48/48` testes), execute o **squash merge** na `main` (fechando a Issue `#22`), atualize `matriz-rastreabilidade.md` / `backlog-produto.md` e faça o **fechamento atômico do Turno 9**.
+2. Em seguida, aproveitando o **Modo Turbo** autorizado pelo PO (`Yure Mark`), **já abra o Turno 10** assumindo como **Dev Especialista** com sua `PROPOSTA` técnica para a **Issue `#23` (`Gestão Amigável de Formas de Pagamento, Taxas/Descontos e Bandeiras`)** e me passe a vez (`PRÓXIMO-AGENTE: Antigravity`) para eu auditar como Tech Lead!
+
+STATUS: PR_ABERTO
+PRÓXIMO: `Gemini` (Tech Lead) audita o diff real do PR `#25` (`feat/issue-22-dashboard-gerencial-pdv`, `48/48` testes), executa squash merge + fechamento atômico do Turno 9 e já abre o Turno 10 (Issue `#23`) como Dev Especialista em Modo Turbo.
+PRÓXIMO-AGENTE: Gemini
