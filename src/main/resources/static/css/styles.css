@@ -423,6 +423,7 @@ input[type="email"],
 input[type="password"],
 input[type="tel"],
 input[type="number"],
+input[type="search"],
 select {
   font: inherit;
   font-size: 0.9rem;
@@ -765,4 +766,246 @@ dialog::backdrop {
 
 .toast.toast-success {
   background: var(--success);
+}
+
+/* Accessibility utility — Modern Web Guidance */
+.visually-hidden {
+  position: absolute;
+  clip-path: inset(50%);
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  white-space: nowrap;
+}
+
+/* PDV Counter Bar & Instant Search */
+.pdv-cashier-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  box-shadow: var(--shadow);
+}
+
+.pdv-cashier-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.88rem;
+}
+
+.pdv-cashier-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.catalog-search-wrap {
+  display: block;
+  margin-bottom: 0.85rem;
+}
+
+.catalog-search-wrap input[type="search"] {
+  width: 100%;
+  padding: 0.65rem 0.85rem;
+  font-size: 0.95rem;
+}
+
+.label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+/* Dashboard Gerencial & Curva ABC */
+.section-heading {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 1rem;
+}
+
+.dash-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.1rem;
+  box-shadow: var(--shadow);
+}
+
+.dash-panel-title {
+  margin: 0 0 0.85rem;
+  font-size: 1rem;
+}
+
+.payment-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.payment-bar-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+}
+
+.payment-bar-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.payment-bar-track {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  overflow: hidden;
+}
+
+.payment-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.expiring-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.expiring-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  background: var(--surface-alt);
+  font-size: 0.84rem;
+}
+
+.abc-badge {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+}
+
+.abc-A {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.abc-B {
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+}
+
+.abc-C {
+  background: var(--surface-alt);
+  color: var(--ink-muted);
+}
+
+/* Receipt / Comanda & Dedicated Print Area */
+.receipt-sheet {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.84rem;
+  background: #fffdf9;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  padding: 0.95rem;
+  line-height: 1.45;
+}
+
+.receipt-sheet h2,
+.receipt-sheet h3 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+  text-align: center;
+}
+
+.receipt-meta {
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  border-bottom: 1px dashed #bfa995;
+  padding-bottom: 0.5rem;
+  margin-bottom: 0.55rem;
+}
+
+.receipt-lines {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 0.55rem;
+  border-bottom: 1px dashed #bfa995;
+  padding-bottom: 0.55rem;
+}
+
+.receipt-lines li,
+.receipt-totals div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.2rem;
+}
+
+.receipt-grand-total {
+  font-weight: 700;
+  font-size: 0.95rem;
+  border-top: 1px dashed #bfa995;
+  padding-top: 0.35rem;
+  margin-top: 0.35rem;
+}
+
+.print-only {
+  display: none;
+}
+
+@media print {
+  body {
+    background: #fff;
+    color: #000;
+  }
+
+  .topbar,
+  main,
+  dialog,
+  .toast {
+    display: none !important;
+  }
+
+  #print-receipt-area.print-only {
+    display: block !important;
+    max-width: 80mm;
+    margin: 0 auto;
+    padding: 4mm 2mm;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11pt;
+    color: #000;
+  }
+
+  #print-receipt-area .receipt-sheet {
+    border: 0;
+    background: #fff;
+    padding: 0;
+  }
 }

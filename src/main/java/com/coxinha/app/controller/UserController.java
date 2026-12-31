@@ -67,6 +67,13 @@ public class UserController {
                     "Apenas administradores podem cadastrar usuários com perfil " + targetRole + "."
             );
         }
+        if (user.getCreditLimit() != null
+                && user.getCreditLimit().compareTo(BigDecimal.ZERO) > 0
+                && !isAdmin) {
+            throw new AccessDeniedException(
+                    "Apenas administradores podem definir limite inicial de crédito na Caderneta de Pendura."
+            );
+        }
 
         user.setId(null);
         user.setRole(targetRole);

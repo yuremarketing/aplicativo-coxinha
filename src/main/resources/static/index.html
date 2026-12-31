@@ -68,12 +68,33 @@
         <button type="button" role="tab" id="tab-b2b" class="tab-btn" aria-selected="false" tabindex="-1" data-panel="panel-b2b">
           B2B &amp; Franquias (M4)
         </button>
+        <button type="button" role="tab" id="tab-dashboard" class="tab-btn" aria-selected="false" tabindex="-1" data-panel="panel-dashboard">
+          Dashboard Gerencial
+        </button>
       </div>
 
-      <!-- TAB 1: CARDÁPIO & CHECKOUT -->
+      <!-- TAB 1: CARDÁPIO & CHECKOUT (PDV DE BALCÃO) -->
       <section role="tabpanel" id="panel-catalog" aria-labelledby="tab-catalog">
-        <div class="panel-body catalog-layout">
+        <div class="panel-body">
+          <div id="pdv-cashier-bar" class="pdv-cashier-bar" hidden>
+            <div class="pdv-cashier-metrics">
+              <span class="tag tag-modality">PDV Balcão</span>
+              <span>Caixa Hoje: <strong id="pdv-today-revenue">R$ 0,00</strong></span>
+              <span>·</span>
+              <span id="pdv-today-orders">0 pedidos válidos hoje</span>
+            </div>
+            <div class="pdv-cashier-actions">
+              <button type="button" class="btn-secondary" id="print-last-order-btn" hidden>Imprimir Última Comanda</button>
+              <button type="button" class="btn-secondary" id="open-cash-closing-btn">Fechamento de Caixa</button>
+            </div>
+          </div>
+
+          <div class="catalog-layout">
           <div class="catalog-main">
+            <search class="catalog-search-wrap" aria-label="Buscar produtos no cardápio">
+              <label for="catalog-search" class="visually-hidden">Buscar produto por nome, categoria ou descrição</label>
+              <input id="catalog-search" name="q" type="search" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" placeholder="Busca rápida no PDV: digite o nome do salgado, combo ou categoria...">
+            </search>
             <div class="filter-bar">
               <div class="filter-pills" role="group" aria-label="Filtrar por modalidade">
                 <button type="button" class="pill active" data-modality="">Todos</button>
@@ -108,7 +129,10 @@
             </div>
 
             <div class="form-group">
-              <label for="checkout-user">Cliente</label>
+              <div class="label-row">
+                <label for="checkout-user">Cliente</label>
+                <button type="button" class="btn-link" id="pdv-quick-user-btn">+ Cliente Rápido</button>
+              </div>
               <select id="checkout-user"></select>
               <p class="helper-text" id="checkout-user-credit"></p>
             </div>
@@ -138,6 +162,7 @@
               Confirmar Pedido
             </button>
           </aside>
+          </div>
         </div>
       </section>
 
@@ -248,6 +273,80 @@
           </div>
         </div>
       </section>
+
+      <!-- TAB 5: DASHBOARD GERENCIAL (PROPAN & CURVA ABC) -->
+      <section role="tabpanel" id="panel-dashboard" aria-labelledby="tab-dashboard" hidden>
+        <div class="panel-body">
+          <div class="section-toolbar">
+            <div>
+              <h2 class="section-heading">Dashboard Gerencial &amp; Curva ABC (PROPAN)</h2>
+              <p class="helper-text">Indicadores consolidados de pedidos válidos (excluindo cancelados), participação por meio de pagamento e Pareto 80/15/5.</p>
+            </div>
+            <button type="button" class="btn-secondary" id="refresh-dashboard-btn">Atualizar Indicadores</button>
+          </div>
+
+          <div class="kpi-row">
+            <article class="kpi-card">
+              <span class="kpi-label">Faturamento Acumulado</span>
+              <strong class="kpi-value" id="dash-total-revenue">R$ 0,00</strong>
+              <small class="helper-text" id="dash-orders-caption">0 pedidos válidos</small>
+            </article>
+            <article class="kpi-card">
+              <span class="kpi-label">Faturamento Hoje</span>
+              <strong class="kpi-value" id="dash-today-revenue">R$ 0,00</strong>
+              <small class="helper-text" id="dash-today-caption">0 pedidos hoje</small>
+            </article>
+            <article class="kpi-card">
+              <span class="kpi-label">Ticket Médio</span>
+              <strong class="kpi-value" id="dash-avg-ticket">R$ 0,00</strong>
+              <small class="helper-text" id="dash-kitchen-caption">0 ativos na cozinha</small>
+            </article>
+            <article class="kpi-card">
+              <span class="kpi-label">Em Aberto (Pendura)</span>
+              <strong class="kpi-value kpi-warn" id="dash-pending-caderneta">R$ 0,00</strong>
+              <small class="helper-text" id="dash-cancelled-caption">0 cancelados</small>
+            </article>
+            <article class="kpi-card">
+              <span class="kpi-label">Alertas B2B (30 dias)</span>
+              <strong class="kpi-value kpi-warn" id="dash-expiring-count">0</strong>
+              <small class="helper-text">Lotes próximos do vencimento</small>
+            </article>
+          </div>
+
+          <div class="dashboard-grid">
+            <section class="dash-panel" aria-labelledby="dash-payments-title">
+              <h3 id="dash-payments-title" class="dash-panel-title">Vendas por Forma de Pagamento</h3>
+              <div id="dash-payment-bars" class="payment-bars"></div>
+            </section>
+
+            <section class="dash-panel" aria-labelledby="dash-expiring-title">
+              <h3 id="dash-expiring-title" class="dash-panel-title">Lotes Congelados Vencendo em até 30 Dias</h3>
+              <div id="dash-expiring-list" class="expiring-list"></div>
+            </section>
+          </div>
+
+          <div class="section-toolbar" style="margin-top: 1.5rem;">
+            <h3 id="abc-table-title" class="dash-panel-title" style="margin: 0;">Curva ABC de Salgados &amp; Produtos (Receita Bruta de Itens)</h3>
+          </div>
+          <div tabindex="0" role="region" aria-labelledby="abc-table-title" class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">#</th>
+                  <th scope="col">Produto</th>
+                  <th scope="col">Categoria</th>
+                  <th scope="col">Qtd. Vendida</th>
+                  <th scope="col">Receita Bruta</th>
+                  <th scope="col">% Receita</th>
+                  <th scope="col">% Acumulado</th>
+                  <th scope="col">Classe ABC</th>
+                </tr>
+              </thead>
+              <tbody id="abc-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
     </div>
   </main>
 
@@ -270,7 +369,7 @@
         <label for="new-user-phone">Telefone / WhatsApp</label>
         <input id="new-user-phone" name="phone" type="tel" placeholder="(61) 99999-0000">
       </div>
-      <div class="form-group">
+      <div class="form-group" id="new-user-limit-group">
         <label for="new-user-limit">Limite Inicial na Caderneta (R$)</label>
         <input id="new-user-limit" name="creditLimit" type="number" step="0.01" min="0" value="0.00">
       </div>
@@ -341,6 +440,39 @@
       </div>
     </form>
   </dialog>
+
+  <!-- MODAL: FECHAMENTO DE CAIXA DO DIA (PDV) -->
+  <dialog id="dialog-cash-closing" aria-labelledby="dialog-cash-closing-title" closedby="any">
+    <div class="modal-form">
+      <div class="modal-header">
+        <h1 id="dialog-cash-closing-title">Fechamento de Caixa do Dia</h1>
+        <button type="button" class="btn-icon" data-close-dialog aria-label="Fechar">✕</button>
+      </div>
+      <div id="cash-closing-content"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" data-close-dialog>Fechar</button>
+        <button type="button" class="btn-primary" id="print-cash-closing-btn">Imprimir Fechamento</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- MODAL: COMANDA / CUPOM DO PEDIDO -->
+  <dialog id="dialog-receipt" aria-labelledby="dialog-receipt-title" closedby="any">
+    <div class="modal-form">
+      <div class="modal-header">
+        <h1 id="dialog-receipt-title">Comanda de Pedido &amp; Cozinha</h1>
+        <button type="button" class="btn-icon" data-close-dialog aria-label="Fechar">✕</button>
+      </div>
+      <div id="receipt-preview-content" class="receipt-sheet"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" data-close-dialog>Fechar</button>
+        <button type="button" class="btn-primary" id="confirm-print-receipt-btn">Imprimir Comanda</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ÁREA DEDICADA DE IMPRESSÃO (FORA DO TOP LAYER DO DIALOG PARA EVITAR CLIPPING) -->
+  <section id="print-receipt-area" class="print-only" aria-hidden="true"></section>
 
   <script type="module" src="/js/app.js"></script>
 </body>

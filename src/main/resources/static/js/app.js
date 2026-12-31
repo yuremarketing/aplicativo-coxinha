@@ -2,21 +2,32 @@ const state = {
   currentUser: null,
   products: [],
   users: [],
+  allOrders: [],
   orders: [],
+  dashboard: null,
+  lastCreatedOrder: null,
   cart: new Map(), // productId -> { product, quantity }
   filters: {
     modality: '',
     category: '',
     onlyActive: true,
+    search: '',
     orderStatus: ''
   }
 };
 
 const ROLE_TABS = {
-  ADMIN: ['tab-catalog', 'tab-kitchen', 'tab-pendura', 'tab-b2b'],
+  ADMIN: ['tab-catalog', 'tab-kitchen', 'tab-pendura', 'tab-b2b', 'tab-dashboard'],
   PDV: ['tab-catalog', 'tab-kitchen', 'tab-pendura'],
   COZINHA: ['tab-kitchen'],
   CUSTOMER: ['tab-catalog']
+};
+
+const PAYMENT_LABELS = {
+  PIX: 'PIX (-5%)',
+  CREDIT_CARD: 'Cartão de Crédito (+3%)',
+  CASH: 'Dinheiro',
+  CADERNETA_PENDURA: 'Caderneta de Pendura'
 };
 
 const ROLE_LABELS = {
@@ -165,6 +176,11 @@ function applyRoleVisibility(role) {
   if (userSelect) {
     userSelect.disabled = role === 'CUSTOMER';
   }
+  const isStaffPdv = role === 'ADMIN' || role === 'PDV';
+  const cashierBar = document.getElementById('pdv-cashier-bar');
+  if (cashierBar) cashierBar.hidden = !isStaffPdv;
+  const quickUserBtn = document.getElementById('pdv-quick-user-btn');
+  if (quickUserBtn) quickUserBtn.hidden = !isStaffPdv;
 }
 
 async function enterAuthenticatedApp(user) {
@@ -182,7 +198,7 @@ async function enterAuthenticatedApp(user) {
     tasks.push(loadCategories(), loadProducts());
   }
   if (user.role === 'ADMIN' || user.role === 'PDV') {
-    tasks.push(loadUsers(), loadOrders());
+    tasks.push(loadUsers(), loadOrders(), loadDashboard());
   } else if (user.role === 'COZINHA') {
     tasks.push(loadOrders());
   } else if (user.role === 'CUSTOMER') {
@@ -241,12 +257,25 @@ async function loadProducts() {
 
 function renderCatalog() {
   const grid = document.getElementById('catalog-grid');
-  if (!state.products.length) {
+  const query = (state.filters.search || '').trim().toLowerCase();
+  const filtered = query
+    ? state.products.filter((p) => {
+        const haystack = [
+          p.name,
+          p.category,
+          p.description,
+          MODALITY_LABELS[p.modality] || p.modality
+        ].filter(Boolean).join(' ').toLowerCase();
+        return haystack.includes(query);
+      })
+    : state.products;
+
+  if (!filtered.length) {
     grid.innerHTML = '<p class="empty-state">Nenhum produto encontrado para esses filtros.</p>';
     return;
   }
 
-  grid.innerHTML = state.products.map((p) => {
+  grid.innerHTML = filtered.map((p) => {
     const specs = [
       p.unitQuantity ? `${p.unitQuantity} un.` : null,
       p.unitWeightGrams ? `${p.unitWeightGrams}g/un.` : null,
@@ -346,6 +375,12 @@ async function submitOrder() {
       method: 'POST',
       body: JSON.stringify({ userId, paymentMethod, items })
     });
+    state.lastCreatedOrder = order;
+    const printLastBtn = document.getElementById('print-last-order-btn');
+    if (printLastBtn && ['ADMIN', 'PDV'].includes(state.currentUser?.role)) {
+      printLastBtn.textContent = `Imprimir Comanda #${order.id}`;
+      printLastBtn.hidden = false;
+    }
     state.cart.clear();
     renderCart();
     const refreshTasks = [];
@@ -353,7 +388,7 @@ async function submitOrder() {
       refreshTasks.push(loadOrders());
     }
     if (['ADMIN', 'PDV'].includes(state.currentUser?.role)) {
-      refreshTasks.push(loadUsers());
+      refreshTasks.push(loadUsers(), loadDashboard());
     }
     await Promise.all(refreshTasks);
     showToast(`Pedido #${order.id} confirmado (${fmt(order.total)})! Cozinha notificada.`);
@@ -365,6 +400,7 @@ async function submitOrder() {
 /* ---------- Orders / Kitchen ---------- */
 async function loadOrders() {
   const allOrders = await api('/api/orders');
+  state.allOrders = allOrders;
   const activeCount = allOrders.filter((o) => !['DELIVERED', 'CANCELLED'].includes(o.status)).length;
   document.getElementById('kitchen-count').textContent = String(activeCount);
   state.orders = state.filters.orderStatus
@@ -413,17 +449,18 @@ function renderOrders() {
           ${(o.items || []).map((i) => `<li>${i.quantity}× ${escapeHtml(i.productName)} (${fmt(i.lineTotal)})</li>`).join('')}
         </ul>
         <div class="helper-text">
-          <strong>${escapeHtml(o.paymentMethod)}</strong> · Total: <strong>${fmt(o.total)}</strong>
+          <strong>${escapeHtml(PAYMENT_LABELS[o.paymentMethod] || o.paymentMethod)}</strong> · Total: <strong>${fmt(o.total)}</strong>
         </div>
-        ${actions.length ? `
-          <div class="order-actions">
-            ${actions.map((a) => `
-              <button type="button" class="${a.cls}" data-order-id="${o.id}" data-next-status="${a.target}">
-                ${a.label}
-              </button>
-            `).join('')}
-          </div>
-        ` : ''}
+        <div class="order-actions">
+          ${actions.map((a) => `
+            <button type="button" class="${a.cls}" data-order-id="${o.id}" data-next-status="${a.target}">
+              ${a.label}
+            </button>
+          `).join('')}
+          <button type="button" class="btn-secondary" data-print-order="${o.id}">
+            Imprimir Comanda
+          </button>
+        </div>
       </article>
     `;
   }).join('');
@@ -437,7 +474,7 @@ async function advanceOrderStatus(orderId, status) {
     });
     const refreshTasks = [loadOrders()];
     if (['ADMIN', 'PDV'].includes(state.currentUser?.role)) {
-      refreshTasks.push(loadUsers());
+      refreshTasks.push(loadUsers(), loadDashboard());
     }
     await Promise.all(refreshTasks);
     showToast(`Pedido #${updated.id} atualizado para ${STATUS_LABELS[updated.status] || updated.status}.`);
@@ -562,6 +599,11 @@ function wireEvents() {
     loadProducts();
   });
 
+  document.getElementById('catalog-search')?.addEventListener('input', (e) => {
+    state.filters.search = e.target.value;
+    renderCatalog();
+  });
+
   document.getElementById('catalog-grid').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-add-product]');
     if (btn) addToCart(Number(btn.dataset.addProduct));
@@ -597,6 +639,12 @@ function wireEvents() {
   document.getElementById('orders-list').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-next-status]');
     if (btn) advanceOrderStatus(Number(btn.dataset.orderId), btn.dataset.nextStatus);
+    const printBtn = e.target.closest('[data-print-order]');
+    if (printBtn) {
+      const orderId = Number(printBtn.dataset.printOrder);
+      const found = state.allOrders.find((o) => o.id === orderId) || state.orders.find((o) => o.id === orderId);
+      if (found) openOrderReceiptModal(found);
+    }
   });
 
   document.getElementById('pendura-tbody').addEventListener('click', (e) => {
@@ -606,27 +654,45 @@ function wireEvents() {
     if (settleBtn) openPenduraModal(Number(settleBtn.dataset.penduraSettle), 'settle');
   });
 
-  document.getElementById('open-new-user-btn').addEventListener('click', () => {
-    document.getElementById('form-new-user').reset();
+  const openNewCustomerModal = () => {
+    const form = document.getElementById('form-new-user');
+    form.reset();
+    const isAdmin = state.currentUser?.role === 'ADMIN';
+    const limitGroup = document.getElementById('new-user-limit-group');
+    const limitInput = document.getElementById('new-user-limit');
+    if (limitGroup) limitGroup.hidden = !isAdmin;
+    if (limitInput) {
+      limitInput.disabled = !isAdmin;
+      limitInput.value = '0.00';
+    }
     document.getElementById('dialog-new-user').showModal();
-  });
+  };
+
+  document.getElementById('open-new-user-btn').addEventListener('click', openNewCustomerModal);
+  document.getElementById('pdv-quick-user-btn')?.addEventListener('click', openNewCustomerModal);
 
   document.getElementById('form-new-user').addEventListener('submit', async (e) => {
     e.preventDefault();
     const form = e.currentTarget;
+    const isAdmin = state.currentUser?.role === 'ADMIN';
     try {
-      await api('/api/users', {
+      const created = await api('/api/users', {
         method: 'POST',
         body: JSON.stringify({
           name: form.name.value.trim(),
           email: form.email.value.trim(),
           phone: form.phone.value.trim(),
           userType: 'CUSTOMER',
-          creditLimit: Number(form.creditLimit.value || 0)
+          creditLimit: isAdmin ? Number(form.creditLimit.value || 0) : 0
         })
       });
       document.getElementById('dialog-new-user').close();
       await loadUsers();
+      if (created?.id) {
+        const select = document.getElementById('checkout-user');
+        select.value = String(created.id);
+        updateSelectedUserCreditHint();
+      }
       showToast('Cliente cadastrado com sucesso!');
     } catch (err) {
       showToast(err.message, 'error');
@@ -654,7 +720,7 @@ function wireEvents() {
         showToast('Quitação registrada com sucesso!');
       }
       document.getElementById('dialog-pendura-action').close();
-      await loadUsers();
+      await Promise.all([loadUsers(), loadDashboard()]);
     } catch (err) {
       showToast(err.message, 'error');
     }
@@ -709,12 +775,195 @@ function wireEvents() {
         body: JSON.stringify({ quantity, destination: destination || 'Despacho B2B' })
       });
       document.getElementById('dialog-batch-dispatch').close();
-      await loadB2B();
+      await Promise.all([loadB2B(), loadDashboard()]);
       showToast(`Despacho de ${quantity} pacote(s) no lote ${updated.batchCode} registrado! Saldo: ${updated.availableQuantity}.`);
     } catch (err) {
       showToast(err.message, 'error');
     }
   });
+
+  document.getElementById('refresh-dashboard-btn')?.addEventListener('click', loadDashboard);
+  document.getElementById('open-cash-closing-btn')?.addEventListener('click', openCashClosingModal);
+  document.getElementById('print-last-order-btn')?.addEventListener('click', () => {
+    if (state.lastCreatedOrder) openOrderReceiptModal(state.lastCreatedOrder);
+  });
+  document.getElementById('confirm-print-receipt-btn')?.addEventListener('click', () => {
+    window.print();
+  });
+  document.getElementById('print-cash-closing-btn')?.addEventListener('click', () => {
+    window.print();
+  });
+}
+
+/* ---------- Dashboard Gerencial, Fechamento de Caixa & Comanda Imprimível ---------- */
+async function loadDashboard() {
+  if (!['ADMIN', 'PDV'].includes(state.currentUser?.role)) return;
+  const summary = await api('/api/dashboard/summary');
+  state.dashboard = summary;
+  renderPdvCashierBar(summary);
+  if (state.currentUser?.role === 'ADMIN') {
+    renderDashboardPanel(summary);
+  }
+}
+
+function renderPdvCashierBar(summary) {
+  const revEl = document.getElementById('pdv-today-revenue');
+  const ordEl = document.getElementById('pdv-today-orders');
+  if (revEl) revEl.textContent = fmt(summary.todayRevenue);
+  if (ordEl) {
+    ordEl.textContent = `${summary.todayOrdersCount} pedido(s) válido(s) hoje`;
+  }
+}
+
+function renderDashboardPanel(summary) {
+  document.getElementById('dash-total-revenue').textContent = fmt(summary.totalRevenue);
+  document.getElementById('dash-orders-caption').textContent =
+    `${summary.validOrdersCount} pedido(s) válido(s)`;
+  document.getElementById('dash-today-revenue').textContent = fmt(summary.todayRevenue);
+  document.getElementById('dash-today-caption').textContent =
+    `${summary.todayOrdersCount} pedido(s) em ${summary.referenceDate}`;
+  document.getElementById('dash-avg-ticket').textContent = fmt(summary.averageTicket);
+  document.getElementById('dash-kitchen-caption').textContent =
+    `${summary.activeKitchenOrdersCount} ativo(s) na fila`;
+  document.getElementById('dash-pending-caderneta').textContent = fmt(summary.totalPendingCaderneta);
+  document.getElementById('dash-cancelled-caption').textContent =
+    `${summary.cancelledOrdersCount} cancelado(s)`;
+  document.getElementById('dash-expiring-count').textContent = String(summary.expiringBatchesCount);
+
+  const barsEl = document.getElementById('dash-payment-bars');
+  barsEl.innerHTML = (summary.paymentBreakdown || []).map((item) => {
+    const pct = Math.min(100, Math.max(0, Number(item.sharePercent || 0)));
+    return `
+      <div class="payment-bar-row">
+        <div class="payment-bar-head">
+          <span><strong>${escapeHtml(PAYMENT_LABELS[item.method] || item.method)}</strong> (${item.ordersCount})</span>
+          <span><strong>${fmt(item.totalAmount)}</strong> · ${pct.toFixed(1)}%</span>
+        </div>
+        <div class="payment-bar-track">
+          <div class="payment-bar-fill" style="width: ${pct}%;"></div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  const expEl = document.getElementById('dash-expiring-list');
+  if (!summary.expiringBatches?.length) {
+    expEl.innerHTML = '<p class="empty-state">Nenhum lote congelado próximo do vencimento nos próximos 30 dias.</p>';
+  } else {
+    expEl.innerHTML = summary.expiringBatches.map((b) => `
+      <div class="expiring-item">
+        <div>
+          <strong>${escapeHtml(b.batchCode)}</strong> · ${escapeHtml(b.productName)}<br>
+          <small>Unidade: ${escapeHtml(b.originUnitCode)} · Saldo: ${b.availableQuantity} pct.</small>
+        </div>
+        <span class="status-badge status-PREPARING">Vence ${escapeHtml(b.expirationDate)}</span>
+      </div>
+    `).join('');
+  }
+
+  const abcTbody = document.getElementById('abc-tbody');
+  if (!summary.abcCurve?.length) {
+    abcTbody.innerHTML = '<tr><td colspan="8" class="empty-state">Nenhuma venda válida registrada ainda para compor a Curva ABC.</td></tr>';
+  } else {
+    abcTbody.innerHTML = summary.abcCurve.map((row, idx) => `
+      <tr>
+        <td>${idx + 1}</td>
+        <th scope="row">${escapeHtml(row.productName)}</th>
+        <td>${escapeHtml(row.category || '—')}</td>
+        <td>${row.quantitySold}</td>
+        <td><strong>${fmt(row.revenue)}</strong></td>
+        <td>${Number(row.revenueSharePercent || 0).toFixed(2)}%</td>
+        <td>${Number(row.cumulativeSharePercent || 0).toFixed(2)}%</td>
+        <td><span class="abc-badge abc-${escapeHtml(row.classification)}">Classe ${escapeHtml(row.classification)}</span></td>
+      </tr>
+    `).join('');
+  }
+}
+
+function buildOrderReceiptHtml(order) {
+  const createdStr = order.createdAt
+    ? new Date(order.createdAt).toLocaleString('pt-BR')
+    : new Date().toLocaleString('pt-BR');
+  const lines = (order.items || []).map((i) => `
+    <li>
+      <span>${Number(i.quantity)}x ${escapeHtml(i.productName)}</span>
+      <span>${escapeHtml(fmt(i.lineTotal))}</span>
+    </li>
+  `).join('');
+
+  const discountVal = Number(order.discount || 0);
+  const feeVal = Number(order.fee || 0);
+
+  return `
+    <div class="receipt-sheet">
+      <h2>COXINHA DELIVERY</h2>
+      <div class="receipt-meta">
+        <div><strong>COMANDA DE PEDIDO #${escapeHtml(order.id)}</strong></div>
+        <div>Data/Hora: ${escapeHtml(createdStr)}</div>
+        <div>Cliente: ${escapeHtml(order.userName || '')}</div>
+        <div>Status: ${escapeHtml(STATUS_LABELS[order.status] || order.status)}</div>
+      </div>
+      <ul class="receipt-lines">${lines}</ul>
+      <div class="receipt-totals">
+        <div><span>Subtotal</span><span>${escapeHtml(fmt(order.subtotal))}</span></div>
+        <div><span>Taxa de Entrega</span><span>${escapeHtml(fmt(order.deliveryFee))}</span></div>
+        ${discountVal > 0 ? `<div><span>Desconto</span><span>- ${escapeHtml(fmt(discountVal))}</span></div>` : ''}
+        ${feeVal > 0 ? `<div><span>Acrescimo</span><span>+ ${escapeHtml(fmt(feeVal))}</span></div>` : ''}
+        <div class="receipt-grand-total"><span>TOTAL</span><span>${escapeHtml(fmt(order.total))}</span></div>
+        <div><span>Pagamento</span><span>${escapeHtml(PAYMENT_LABELS[order.paymentMethod] || order.paymentMethod)}</span></div>
+      </div>
+    </div>
+  `;
+}
+
+function syncPrintArea(html) {
+  const printArea = document.getElementById('print-receipt-area');
+  if (printArea) {
+    printArea.innerHTML = html;
+  }
+}
+
+function openOrderReceiptModal(order) {
+  const html = buildOrderReceiptHtml(order);
+  document.getElementById('receipt-preview-content').innerHTML = html;
+  syncPrintArea(html);
+  document.getElementById('dialog-receipt').showModal();
+}
+
+async function openCashClosingModal() {
+  try {
+    await loadDashboard();
+    const s = state.dashboard;
+    if (!s) return;
+    const rows = (s.todayPaymentBreakdown || []).map((item) => `
+      <li>
+        <span>${escapeHtml(PAYMENT_LABELS[item.method] || item.method)} (${item.ordersCount})</span>
+        <span>${escapeHtml(fmt(item.totalAmount))}</span>
+      </li>
+    `).join('');
+
+    const html = `
+      <div class="receipt-sheet">
+        <h2>FECHAMENTO DE CAIXA</h2>
+        <div class="receipt-meta">
+          <div>Data de Referencia: <strong>${escapeHtml(s.referenceDate)}</strong></div>
+          <div>Operador: ${escapeHtml(state.currentUser?.name || '')}</div>
+        </div>
+        <ul class="receipt-lines">${rows}</ul>
+        <div class="receipt-totals">
+          <div><span>Pedidos Validos Hoje</span><span>${s.todayOrdersCount}</span></div>
+          <div><span>Fila Ativa na Cozinha</span><span>${s.activeKitchenOrdersCount}</span></div>
+          <div><span>Saldo Total em Pendura</span><span>${escapeHtml(fmt(s.totalPendingCaderneta))}</span></div>
+          <div class="receipt-grand-total"><span>CAIXA DO DIA</span><span>${escapeHtml(fmt(s.todayRevenue))}</span></div>
+        </div>
+      </div>
+    `;
+    document.getElementById('cash-closing-content').innerHTML = html;
+    syncPrintArea(html);
+    document.getElementById('dialog-cash-closing').showModal();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
 }
 
 async function loadB2B() {
@@ -808,7 +1057,13 @@ function wireAuthEvents() {
     }
     state.currentUser = null;
     state.users = [];
+    state.allOrders = [];
     state.orders = [];
+    state.dashboard = null;
+    state.lastCreatedOrder = null;
+    const printLastBtn = document.getElementById('print-last-order-btn');
+    if (printLastBtn) printLastBtn.hidden = true;
+    syncPrintArea('');
     state.cart.clear();
     renderCart();
     showLoginView();

@@ -94,6 +94,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/units").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/units/*/status").hasRole("ADMIN")
 
+                        // Dashboard Gerencial & Fechamento de Caixa do PDV
+                        .requestMatchers(HttpMethod.GET, "/api/dashboard", "/api/dashboard/**").hasAnyRole("ADMIN", "PDV")
+
                         // Fail-closed por padrão
                         .anyRequest().authenticated()
                 );

@@ -63,8 +63,8 @@ cd aplicativo-coxinha
 A API e o painel web utilizam **sessão HTTP `HttpOnly` (`SameSite=Lax`)**, senhas criptografadas com **`BCrypt`** e controle de acesso por perfil (`ADMIN`, `PDV`, `COZINHA`, `CUSTOMER`).
 
 Contas semeadas no perfil padrão (H2 dev — em produção/MySQL sobrescreva via `APP_ADMIN_PASSWORD`, `APP_PDV_PASSWORD`, `APP_COZINHA_PASSWORD` e `APP_CUSTOMER_PASSWORD` no `.env`):
-- **ADMIN:** `admin@coxinha.com` / `admin123` (acesso completo: cardápio, cozinha, caderneta/limites, B2B e franquias)
-- **PDV:** `pdv@coxinha.com` / `pdv123` (balcão/pedidos, cozinha e quitação/cadastro de clientes na caderneta)
+- **ADMIN:** `admin@coxinha.com` / `admin123` (acesso completo: cardápio/PDV, cozinha, caderneta/limites, B2B/franquias e **Dashboard Gerencial com Curva ABC**)
+- **PDV:** `pdv@coxinha.com` / `pdv123` (PDV de balcão com busca rápida, fechamento de caixa diário, impressão de comanda, cozinha e quitação/cadastro rápido de clientes na caderneta)
 - **COZINHA:** `cozinha@coxinha.com` / `cozinha123` (fila de preparo e consulta de lotes)
 - **CUSTOMER:** `cliente@coxinha.com` / `123456` (cardápio e criação de pedidos na própria conta)
 
