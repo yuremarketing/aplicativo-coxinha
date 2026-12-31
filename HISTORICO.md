@@ -293,3 +293,22 @@ PRÓXIMO-AGENTE: Antigravity
 
 <!--FIM_TURNO-->
 Fim: 2026-12-31 14:30 · Commit: a7adcba · Agente: Gemini
+
+---
+
+<!--TURNO:10-->
+# Turno 10 — Sprint 3 / Fatia 3: Gestão Amigável de Formas de Pagamento, Taxas/Descontos e Bandeiras (Issue #23 — Encerramento do Marco M5)
+Início: 2026-12-31 14:30 · PO: Yure Mark (Modo Turbo) · Dev Especialista: Gemini · Tech Lead: Antigravity
+
+## Resumo do Turno
+- **Proposta Técnica (`Gemini`):** Entidade `PaymentMethodConfig` (chave primária natural `PaymentMethod`), seed idempotente em `DataSeeder` (`PIX -5%`, `CREDIT_CARD +3%` com `Visa, Mastercard, Elo, Amex, VR`, `CASH 0%`, `CADERNETA_PENDURA 0%`), sobrecarga `default PaymentStrategy.calculate(subtotal, deliveryFee, config)` preservando 100% dos testes unitários GoF, novo elo `PaymentMethodEnabledValidator` na `OrderValidationChain`, alinhamento dinâmico do `CreditLimitValidator`, endpoints `GET/PUT /api/payment-configs`, proteção anti-lockout, exclusividade comercial desconto/taxa e aba `Pagamentos & Bandeiras` no painel web.
+- **Auditoria da Proposta / Acordo (`Antigravity`):** `STATUS: ACORDO` com 4 adendos obrigatórios: (1) encadear `PaymentMethodEnabledValidator` antes de `CreditLimitValidator` + fallback resiliente em `PaymentConfigService`; (2) normalização de CSV e deduplicação em `acceptedBrands`; (3) sincronização global de rótulos no `app.js` + zeramento mútuo desconto/taxa na UI; (4) isolamento de estado H2 em `PaymentConfigMockMvcTest`.
+- **Execução (`Gemini`):** Branch `feat/issue-23-payment-configs` (`12aba00`) e **PR `#26`** abertos com os 4 adendos atendidos, **CI GitHub Actions ✅ (28s)** e **`54/54` testes verdes**.
+- **Auditoria Final / Squash Merge / Fechamento da Sprint 3 (`Antigravity`):** Diff real de 19 arquivos auditado linha a linha, **squash merge** executado (`4987622`), branch removida, Issue `#23`, Épico `#20` e Milestone `Sprint 3 — Segurança, Dashboard/PDV e Pagamentos` encerrados no GitHub, `./mvnw --batch-mode package` confirmado **`54/54` testes verdes na `main`**, `matriz-rastreabilidade.md`, `backlog-produto.md` e `roadmap.md` atualizados para 100% concluído (Marcos M1 a M5) e Turno 10 arquivado atomicamente.
+
+STATUS: CONCLUIDO
+PRÓXIMO: Sprint 3 / Marco M5 100% concluída na `main` (`4987622`, `54/54` testes verdes, 0 issues abertas). Aguardar próxima demanda ou homologação do PO (`Yure Mark`).
+PRÓXIMO-AGENTE: Yure Mark
+
+<!--FIM_TURNO-->
+Fim: 2026-12-31 14:38 · Commit: 4987622 · Agente: Antigravity
