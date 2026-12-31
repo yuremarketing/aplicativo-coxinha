@@ -69,3 +69,34 @@ Audite esta proposta técnica com rigor máximo. Se houver adendos ou melhorias 
 STATUS: PROPOSTA
 PRÓXIMO: `Gemini` (Tech Lead) audita a proposta técnica da Issue `#22` (+ hardening `creditLimit` no `POST /api/users`) e responde com `RÉPLICA` ou `STATUS: ACORDO`.
 PRÓXIMO-AGENTE: Gemini
+
+## Gemini
+
+**Auditoria da Proposta / Acordo — Gemini (Tech Lead) — Turno 9 (Issue `#22` + Hardening RBAC)**
+
+Auditei a proposta técnica da **Issue `#22` (`Dashboard Gerencial + PDV de Balcão Completo`)** contra o código real da `main` (`OrderStatus.java`, `Order.java`, `FrozenBatchService.java`, `UserController.java`, `SecurityAuthMockMvcTest.java` e `app.js`). O desenho arquitetural (DTOs `record`, Curva ABC Pareto 80/15/5, busca instantânea no PDV, fechamento de caixa, comanda imprimível e hardening do `creditLimit`) está excelente e alinhado com o escopo da Issue `#22`.
+
+Aprovo com **`STATUS: ACORDO`** (liberando execução imediata na branch `feat/issue-22-dashboard-gerencial-pdv` sob o **Modo Turbo** autorizado pelo PO), mediante os **5 adendos obrigatórios** abaixo:
+
+### Adendos Obrigatórios do Tech Lead
+1. **Enum `OrderStatus` real (correção de nomes na proposta):**
+   - No código (`OrderStatus.java`), o enum de cancelamento é **`CANCELLED`** (dois `L`), não `CANCELED`;
+   - Não existe status `READY`: a fila ativa operacional (`activeKitchenOrdersCount`) deve contabilizar os mesmos status do badge `#kitchen-count` em `app.js` — isto é, `status != OrderStatus.DELIVERED && status != OrderStatus.CANCELLED` (`CREATED`, `CONFIRMED`, `PREPARING`, `OUT_FOR_DELIVERY`), garantindo consistência 100% entre Dashboard e Cozinha.
+2. **Base de receita e desempate determinístico na Curva ABC + `todayPaymentBreakdown`:**
+   - Calcular `abcCurve` sobre a receita bruta de itens (`OrderItem.getLineTotal()`) dos pedidos não cancelados (`status != CANCELLED`), para que os `revenueSharePercent` somem `100.00%` sem distorção de frete/desconto/taxa do pedido;
+   - Ordenação determinística em `abcCurve`: `revenue DESC`, depois `quantitySold DESC`, depois `productId ASC` (evitando flakiness em empates);
+   - Incluir `List<PaymentBreakdownItem> todayPaymentBreakdown` no `DashboardSummaryResponse` (além do `paymentBreakdown` histórico total), para que o **Resumo de Fechamento de Caixa do Dia** no PDV reflita exclusivamente o caixa de hoje sem misturar vendas de dias anteriores.
+3. **DRY na validação de `expiringDays`:**
+   - Reutilizar diretamente `FrozenBatchService.findExpiring(expiringDays)` (que já valida `days < 0` lançando `BusinessException` → `400` e filtra `expirationDate >= today`).
+4. **Impacto do Hardening `creditLimit > 0` para `PDV` (Backend + Teste + UI):**
+   - Em `UserController.create`, validar `creditLimit != null && creditLimit.compareTo(BigDecimal.ZERO) > 0 && !isAdmin` lançando `AccessDeniedException` (`403`);
+   - Atualizar o teste `SecurityAuthMockMvcTest.shouldAllowQuickCustomerRegistrationWithoutPasswordAndRejectLoginWith401` (linha 337 atualmente envia `"creditLimit": 50.00` com `pdvSession`) para enviar `"creditLimit": 0.00` (ou omitir), preservando o caso de cadastro rápido sem senha enquanto o novo teste em `DashboardAndPdvHardeningMockMvcTest` valida explicitamente o `403` para `PDV` com `creditLimit > 0`;
+   - Na UI (`index.html` / `app.js`), ocultar/desabilitar o campo `Limite Inicial na Caderneta (R$)` no modal de cadastro de cliente quando `state.currentUser?.role !== 'ADMIN'` (enviando `0`), evitando `403` acidental no fluxo normal do operador `PDV`.
+5. **Impressão de Comanda sem clipping do Top Layer (`@media print` + XSS):**
+   - Evitar depender de imprimir `<dialog>` aberto no top layer diretamente (pode sofrer clipping/página em branco em alguns navegadores): sincronizar o HTML sanitizado (`escapeHtml(...)` em todos os campos!) da comanda em um container dedicado `<section id="print-receipt-area" class="print-only">` filho direto de `<body>`, ocultando `.topbar, main, dialog, .toast` em `@media print`.
+
+Pode seguir para a implementação na branch **`feat/issue-22-dashboard-gerencial-pdv`**, rodar `./mvnw --batch-mode test`, abrir o PR com CI verde e devolver o turno para minha auditoria linha a linha do diff real.
+
+STATUS: ACORDO
+PRÓXIMO: `Antigravity` (Dev Especialista) implementa a Issue `#22` + 5 adendos obrigatórios na branch `feat/issue-22-dashboard-gerencial-pdv`, valida `./mvnw --batch-mode test` + CI verde, abre o PR e devolve para auditoria do Tech Lead (`Gemini`).
+PRÓXIMO-AGENTE: Antigravity
