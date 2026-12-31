@@ -55,7 +55,14 @@ async function api(url, options = {}) {
     ...options
   });
   const text = await res.text();
-  const data = text ? JSON.parse(text) : null;
+  let data = null;
+  if (text) {
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = { message: text };
+    }
+  }
   if (!res.ok) {
     throw new Error(data?.message || `Erro HTTP ${res.status}`);
   }
@@ -259,10 +266,12 @@ async function submitOrder() {
 
 /* ---------- Orders / Kitchen ---------- */
 async function loadOrders() {
-  const query = state.filters.orderStatus ? `?status=${encodeURIComponent(state.filters.orderStatus)}` : '';
-  state.orders = await api(`/api/orders${query}`);
-  const activeCount = state.orders.filter((o) => !['DELIVERED', 'CANCELLED'].includes(o.status)).length;
+  const allOrders = await api('/api/orders');
+  const activeCount = allOrders.filter((o) => !['DELIVERED', 'CANCELLED'].includes(o.status)).length;
   document.getElementById('kitchen-count').textContent = String(activeCount);
+  state.orders = state.filters.orderStatus
+    ? allOrders.filter((o) => o.status === state.filters.orderStatus)
+    : allOrders;
   renderOrders();
 }
 
@@ -551,16 +560,17 @@ function wireEvents() {
     const labelBtn = e.target.closest('[data-nutrition-product]');
     if (dispatchBtn) {
       const batchId = Number(dispatchBtn.dataset.dispatchBatch);
-      try {
-        await api(`/api/batches/${batchId}/dispatch`, {
-          method: 'POST',
-          body: JSON.stringify({ quantity: 10, destination: 'Despacho B2B' })
-        });
-        await loadB2B();
-        showToast('Despacho de 10 pacotes registrado com sucesso!');
-      } catch (err) {
-        showToast(err.message, 'error');
-      }
+      const batchCode = dispatchBtn.dataset.batchCode || `#${batchId}`;
+      const available = Number(dispatchBtn.dataset.batchAvailable || 1);
+      document.getElementById('dispatch-batch-id').value = String(batchId);
+      document.getElementById('dialog-batch-dispatch-title').textContent = `Despachar Lote ${batchCode}`;
+      document.getElementById('dialog-batch-dispatch-subtitle').textContent =
+        `Saldo disponível: ${available} pacote(s).`;
+      const qtyInput = document.getElementById('dispatch-quantity');
+      qtyInput.max = String(available);
+      qtyInput.value = String(Math.min(10, available));
+      document.getElementById('dispatch-destination').value = '';
+      document.getElementById('dialog-batch-dispatch').showModal();
     }
     if (labelBtn) {
       const productId = Number(labelBtn.dataset.nutritionProduct);
@@ -569,8 +579,8 @@ function wireEvents() {
         document.getElementById('dialog-nutrition-title').textContent = `Rótulo — ${label.productName}`;
         document.getElementById('nutrition-content').innerHTML = `
           <p><strong>Porção:</strong> ${escapeHtml(label.portionDescription)}</p>
-          <p><strong>Valor energético:</strong> ${label.energyKcal} kcal</p>
-          <p><strong>Carboidratos:</strong> ${label.carbsGrams} g · <strong>Proteínas:</strong> ${label.proteinsGrams} g · <strong>Gorduras totais:</strong> ${label.totalFatGrams} g · <strong>Sódio:</strong> ${label.sodiumMg} mg</p>
+          <p><strong>Valor energético:</strong> ${escapeHtml(label.energyKcal)} kcal</p>
+          <p><strong>Carboidratos:</strong> ${escapeHtml(label.carbsGrams)} g · <strong>Proteínas:</strong> ${escapeHtml(label.proteinsGrams)} g · <strong>Gorduras totais:</strong> ${escapeHtml(label.totalFatGrams)} g · <strong>Sódio:</strong> ${escapeHtml(label.sodiumMg)} mg</p>
           <p><strong>Alergênicos:</strong> ${escapeHtml(label.allergens || 'Não informado')}</p>
           <p><strong>Conservação:</strong> ${escapeHtml(label.storageInstructions)}</p>
         `;
@@ -578,6 +588,24 @@ function wireEvents() {
       } catch (err) {
         showToast(err.message, 'error');
       }
+    }
+  });
+
+  document.getElementById('form-batch-dispatch')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const batchId = Number(document.getElementById('dispatch-batch-id').value);
+    const quantity = Number(document.getElementById('dispatch-quantity').value);
+    const destination = document.getElementById('dispatch-destination').value.trim();
+    try {
+      const updated = await api(`/api/batches/${batchId}/dispatch`, {
+        method: 'POST',
+        body: JSON.stringify({ quantity, destination: destination || 'Despacho B2B' })
+      });
+      document.getElementById('dialog-batch-dispatch').close();
+      await loadB2B();
+      showToast(`Despacho de ${quantity} pacote(s) no lote ${updated.batchCode} registrado! Saldo: ${updated.availableQuantity}.`);
+    } catch (err) {
+      showToast(err.message, 'error');
     }
   });
 }
@@ -590,15 +618,15 @@ async function loadB2B() {
   if (batchesTbody) {
     batchesTbody.innerHTML = batches.map((b) => `
       <tr>
-        <td><strong>${escapeHtml(b.batchCode)}</strong><br><small>${b.storageTempCelsius}°C</small></td>
+        <td><strong>${escapeHtml(b.batchCode)}</strong><br><small>${escapeHtml(b.storageTempCelsius)}°C</small></td>
         <td>${escapeHtml(b.productName)}</td>
         <td>${escapeHtml(b.originUnitCode)}</td>
         <td>${escapeHtml(b.expirationDate)}</td>
-        <td><strong>${b.availableQuantity}</strong> / ${b.initialQuantity}</td>
+        <td><strong>${escapeHtml(b.availableQuantity)}</strong> / ${escapeHtml(b.initialQuantity)}</td>
         <td><span class="status-badge status-${b.status === 'DISPONIVEL' ? 'DELIVERED' : 'CANCELLED'}">${escapeHtml(b.status)}</span></td>
         <td>
           <div class="table-actions">
-            <button type="button" class="btn-primary" data-dispatch-batch="${b.id}" ${b.availableQuantity >= 10 && b.status === 'DISPONIVEL' ? '' : 'disabled'}>-10 B2B</button>
+            <button type="button" class="btn-primary" data-dispatch-batch="${b.id}" data-batch-code="${escapeHtml(b.batchCode)}" data-batch-available="${b.availableQuantity}" ${b.availableQuantity > 0 && b.status === 'DISPONIVEL' ? '' : 'disabled'}>Despachar</button>
             <button type="button" class="btn-secondary" data-nutrition-product="${b.productId}">Rótulo</button>
           </div>
         </td>

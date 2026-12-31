@@ -19,8 +19,12 @@ public interface FrozenBatchRepository extends JpaRepository<FrozenBatch, Long> 
             SELECT b FROM FrozenBatch b
             WHERE b.status = com.coxinha.app.model.BatchStatus.DISPONIVEL
               AND b.availableQuantity > 0
+              AND b.expirationDate >= :today
               AND b.expirationDate <= :limitDate
             ORDER BY b.expirationDate ASC
             """)
-    List<FrozenBatch> findExpiringUntil(@Param("limitDate") LocalDate limitDate);
+    List<FrozenBatch> findExpiringUntil(
+            @Param("today") LocalDate today,
+            @Param("limitDate") LocalDate limitDate
+    );
 }

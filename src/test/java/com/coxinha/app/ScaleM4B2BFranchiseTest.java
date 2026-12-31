@@ -1,7 +1,12 @@
 package com.coxinha.app;
 
+import com.coxinha.app.model.BatchStatus;
+import com.coxinha.app.model.FranchiseUnit;
+import com.coxinha.app.model.FrozenBatch;
 import com.coxinha.app.model.Product;
 import com.coxinha.app.model.ProductModality;
+import com.coxinha.app.repository.FranchiseUnitRepository;
+import com.coxinha.app.repository.FrozenBatchRepository;
 import com.coxinha.app.repository.ProductRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -13,10 +18,12 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -32,6 +39,12 @@ class ScaleM4B2BFranchiseTest {
 
     @Autowired
     private ProductRepository productRepository;
+
+    @Autowired
+    private FranchiseUnitRepository unitRepository;
+
+    @Autowired
+    private FrozenBatchRepository batchRepository;
 
     @Test
     void shouldListAndCreateFranchiseUnits() throws Exception {
@@ -155,5 +168,66 @@ class ScaleM4B2BFranchiseTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.availableQuantity").value(0))
                 .andExpect(jsonPath("$.status").value("ESGOTADO"));
+    }
+
+    @Test
+    void shouldPersistExpiredStatusInNewTransactionAndExcludeFromExpiringQuery() throws Exception {
+        Product frozen = productRepository.searchCatalog(true, ProductModality.CONGELADO, null).get(0);
+        FranchiseUnit unit = unitRepository.findById(1L).orElseThrow();
+        String code = "LOTE-VENC-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase();
+
+        // Simula lote cadastrado anteriormente como DISPONIVEL cuja validade já passou
+        FrozenBatch expired = batchRepository.save(FrozenBatch.builder()
+                .batchCode(code)
+                .product(frozen)
+                .originUnit(unit)
+                .productionDate(LocalDate.now().minusDays(40))
+                .expirationDate(LocalDate.now().minusDays(1))
+                .initialQuantity(30)
+                .availableQuantity(30)
+                .storageTempCelsius(new BigDecimal("-18.0"))
+                .status(BatchStatus.DISPONIVEL)
+                .build());
+
+        // Não deve aparecer em /api/batches/expiring (já vencido)
+        mockMvc.perform(get("/api/batches/expiring").param("days", "30"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].batchCode", not(hasItem(code))));
+
+        // Tentativa de despacho deve retornar 400 E persistir VENCIDO apesar da BusinessException
+        mockMvc.perform(post("/api/batches/{id}/dispatch", expired.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "quantity": 5, "destination": "Mercado Teste" }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message", containsString("vencido")));
+
+        FrozenBatch reloaded = batchRepository.findById(expired.getId()).orElseThrow();
+        assertEquals(BatchStatus.VENCIDO, reloaded.getStatus());
+    }
+
+    @Test
+    void shouldValidateUnitStateSizeAndUnitStatusPatchPayload() throws Exception {
+        // UF inválida (>2 chars) deve retornar 400 Bad Request
+        mockMvc.perform(post("/api/units")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "code": "FRANQ-ERR",
+                                  "name": "Unidade UF Inválida",
+                                  "city": "Brasília",
+                                  "state": "DFX"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+
+        // PATCH /api/units/1/status sem campo active deve retornar 400 Bad Request
+        mockMvc.perform(patch("/api/units/1/status")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
     }
 }
