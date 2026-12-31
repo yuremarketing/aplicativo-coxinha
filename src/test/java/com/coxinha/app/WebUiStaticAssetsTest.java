@@ -31,14 +31,20 @@ class WebUiStaticAssetsTest {
         assertTrue(html.contains("Caderneta de Pendura"));
         assertTrue(html.contains("id=\"form-login\""));
         assertTrue(html.contains("autocomplete=\"current-password\""));
+        assertTrue(html.contains("id=\"tab-dashboard\""));
+        assertTrue(html.contains("id=\"catalog-search\""));
+        assertTrue(html.contains("id=\"print-receipt-area\""));
+        assertTrue(html.contains("id=\"dialog-receipt\""));
 
         mockMvc.perform(get("/css/styles.css"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("--accent")));
+                .andExpect(content().string(containsString("--accent")))
+                .andExpect(content().string(containsString("@media print")));
 
         mockMvc.perform(get("/js/app.js"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("/api/products")))
-                .andExpect(content().string(containsString("/api/auth/login")));
+                .andExpect(content().string(containsString("/api/auth/login")))
+                .andExpect(content().string(containsString("/api/dashboard/summary")));
     }
 }

@@ -334,7 +334,7 @@ class SecurityAuthMockMvcTest {
                                   "name": "Cliente Balcão %s",
                                   "email": "%s",
                                   "phone": "(61) 98888-0000",
-                                  "creditLimit": 50.00
+                                  "creditLimit": 0.00
                                 }
                                 """.formatted(unique, email)))
                 .andExpect(status().isCreated())
