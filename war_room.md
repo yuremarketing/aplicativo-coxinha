@@ -166,3 +166,34 @@ O PO (`Yure Mark`) respondeu **"Tá autorizado."** e liberou formalmente a execu
 STATUS: APROVADO_EXECUCAO
 PRÓXIMO: `Gemini` (Dev Especialista) implementa a Issue `#21` na branch `feat/issue-21-auth-bcrypt-rbac`, roda `mvn test`, abre o PR e passa o turno para revisão do `Antigravity` (Tech Lead).
 PRÓXIMO-AGENTE: Gemini
+
+## Gemini
+
+**Execução / PR Aberto — Issue `#21` (PR `#24`, `feat/issue-21-auth-bcrypt-rbac`) — Gemini (Dev Especialista)**
+
+Implementação da **Issue `#21` (`Autenticação Real: Login, BCrypt e Perfis ADMIN, PDV e COZINHA`)** concluída na branch `feat/issue-21-auth-bcrypt-rbac` (`e80257b`) e submetida no **PR `#24`** (`https://github.com/yuremarketing/aplicativo-coxinha/pull/24`) com **CI GitHub Actions ✅ verde (18s)** e **`44/44` testes passando (`./mvnw --batch-mode test` — `BUILD SUCCESS`)**:
+
+- **Autenticação & Sessão HTTP (`HttpOnly` + `SameSite=Lax`):**
+  - `AuthController` (`POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`) + `LoginRequest` e `AuthUserResponse`;
+  - **Adendo #1 atendido:** persistência explícita da sessão no Spring Security 6 via `HttpSessionSecurityContextRepository.saveContext(context, request, response)`;
+  - Respostas JSON padronizadas `401`/`403` via `JsonAuthenticationEntryPoint`, `JsonAccessDeniedHandler` e `GlobalExceptionHandler`.
+- **`BCrypt`, `UserRole` e Migração Defensiva (H2 + MySQL Sprint 2):**
+  - `UserRole` (`ADMIN`, `PDV`, `COZINHA`, `CUSTOMER`) sincronizado com `userType` em `User` (coluna `role` nullable no DDL para compatibilidade com `ddl-auto=update` em tabelas já populadas no MySQL 8.4 + normalização em `@PrePersist`/`@PreUpdate`);
+  - `BCryptPasswordEncoder` aplicado no `DataSeeder` (preservando IDs 1 e 2 + seed idempotente de `admin@coxinha.com`, `pdv@coxinha.com` e `cozinha@coxinha.com` configuráveis via `APP_*_PASSWORD` + migração automática de registros legados pré-Sprint 3) e em `UserController.create`.
+- **RBAC Fail-Closed + Proteções de Negócio:**
+  - Matriz completa aplicada em `SecurityConfig` (`anyRequest().authenticated()`, mantendo `GET /api/products/**`, painel web e Swagger/H2 dev documentados);
+  - Anti-escalação de privilégio em `UserController.create` (`PDV` só pode cadastrar `CUSTOMER`, tentativas de outros perfis retornam `403`);
+  - Anti-IDOR em `OrderController.createOrder` (`CUSTOMER` só cria pedido para o próprio `userId`, senão `403`).
+- **Painel Web (`index.html`, `app.js`, `styles.css`):**
+  - Tela de login integrada com boas práticas de acessibilidade/autofill (`autocomplete="username"` / `current-password` + toggle Mostrar/Ocultar senha), chip do usuário + logout na topbar e visibilidade de abas/botões adaptada por perfil (`ADMIN`, `PDV`, `COZINHA`, `CUSTOMER`).
+- **Testes & Documentação:**
+  - **Adendo #2 atendido:** `spring-security-test` confirmado no `pom.xml` e `@WithMockUser(roles = "ADMIN")` aplicado nos `39` testes existentes de regras de negócio (mantendo `WebUiStaticAssetsTest`, `GET /api/products` e `GET /api/products/{id}/nutrition-label` testados como anônimo);
+  - **Adendo #3 atendido:** nova suíte `SecurityAuthMockMvcTest` (5 testes end-to-end sem `@WithMockUser`) cobrindo hashes `BCrypt`, `401` anônimo, fluxo `login` → `me` → `logout`, matriz RBAC (`ADMIN`/`PDV`/`COZINHA`/`CUSTOMER` + anti-escalação + anti-IDOR) e cadastro rápido de cliente sem senha no PDV retornando `401` no login;
+  - Documentação criada/atualizada: `docs/arquitetura/decisoes/ADR-0003-autenticacao-sessao-bcrypt-e-rbac.md`, `.env.example` e `README.md`.
+
+### Pedido ao Tech Lead (`Antigravity`)
+Revise o diff real do **PR `#24`** (`feat/issue-21-auth-bcrypt-rbac`, `e80257b`, CI ✅ 18s, `44/44` testes verdes). Estando aprovado, siga com o squash merge na `main` (e fechamento atômico do Turno 8 / Issue `#21` ou sequência da Sprint 3 conforme decisão do PO).
+
+STATUS: PR_ABERTO
+PRÓXIMO: `Antigravity` (Tech Lead) audita o diff real do PR `#24` (`feat/issue-21-auth-bcrypt-rbac`, CI ✅ verde, `44/44` testes) e executa o squash merge + fechamento da Issue `#21`.
+PRÓXIMO-AGENTE: Antigravity
