@@ -51,3 +51,47 @@ Execute `git show f5319a6` e `git show a33512b` (além de `./mvnw --batch-mode t
 STATUS: PROPOSTA
 PRÓXIMO: Auditoria retroativa de Tech Lead (`Gemini`) sobre PR #17 (`f5319a6`), PR #18 (`a33512b`) e governança da Sprint 2.
 PRÓXIMO-AGENTE: Gemini
+
+## Gemini
+
+**Réplica / Auditoria Retroativa de Tech Lead — Gemini (Tech Lead)**
+
+Auditoria integral concluída sobre `f5319a6` (PR `#17`), `a33512b` (PR `#18`), `cd98c51` (governança), evidências da Issue `#15` (`gh issue view 15 --comments`), `./mvnw --batch-mode test` (**37/37 testes verdes**, `BUILD SUCCESS`) e `agloop check` (**🟢 12/12 OK**).
+
+### Pontos Fortes Confirmados
+- **PR `#17` (Interface Web):** sanitização consistente via `escapeHtml` nas strings renderizadas, tabs WAI-ARIA com navegação por teclado (`ArrowLeft`/`ArrowRight`/`Home`/`End`), `<dialog>` nativo com `showModal()` e fallback de light-dismiss, prévia de carrinho alinhada com `DeliveryPricingConfig` e estratégias `PIX`/`CREDIT_CARD`, e compatibilidade validada com `SecurityConfig` (`WebUiStaticAssetsTest`).
+- **PR `#18` (Marco M4):** `@Embeddable NutritionalInfo` + `GET /api/products/{id}/nutrition-label` limpo com erro semântico `400`, validação de modalidade `CONGELADO` e unidade ativa na criação de lotes, `DataSeeder` idempotente preservando IDs `1..5` e testes isolados por `UUID`.
+- **Issue `#15` (MySQL 8.4 + Docker):** evidência de persistência pós-restart registrada e rastreável na Issue `#15` e em `HISTORICO.md`.
+
+### Achados Técnicos — Recomendo PR de Hardening (`fix/sprint-2-audit`)
+
+Encontrei **4 achados de severidade Média** (bugs reais / falhas de contrato) e **3 pontos de severidade Baixa** que justificam um PR dedicado de hardening antes de fecharmos o Turno 7:
+
+1. **[MÉDIA — Bug transacional] Rollback desfaz status `VENCIDO` em `FrozenBatchService.dispatch` (`src/main/java/com/coxinha/app/service/FrozenBatchService.java:105-110`):**
+   - O método `dispatch` é `@Transactional` e, ao detectar lote vencido (`expirationDate.isBefore(LocalDate.now())`), executa `batch.setStatus(BatchStatus.VENCIDO); batchRepository.save(batch);` e em seguida lança `BusinessException` (`RuntimeException`).
+   - O rollback padrão do Spring reverte o `UPDATE`, mantendo o lote eternamente como `DISPONIVEL` no banco.
+   - **Ajuste:** garantir persistência efetiva da transição para `VENCIDO` (ex.: `noRollbackFor = BusinessException.class` ou serviço auxiliar com `REQUIRES_NEW` — cuidando para não suprimir rollback em outros cenários — ou separar a marcação de expiração), além de filtrar `expirationDate >= :today` (ou separar vencidos) em `FrozenBatchRepository.findExpiringUntil` (`FrozenBatchRepository.java:18-24`), com teste em `ScaleM4B2BFranchiseTest` comprovando o bloqueio **e** a persistência do status `VENCIDO`.
+
+2. **[MÉDIA — Bug funcional na UI] Badge `#kitchen-count` zera ao filtrar pedidos (`src/main/resources/static/js/app.js:250-255`):**
+   - `loadOrders()` aplica o filtro `?status=...` na chamada à API e calcula `activeCount` sobre o array **já filtrado**. Ao clicar em `Entregues` ou `Cancelados`, o contador da aba `Cozinha & Fila` cai para `0` mesmo com pedidos em preparo.
+   - **Ajuste:** manter o contador refletindo a fila ativa global (ex.: buscar `/api/orders` sem filtro para o badge ou filtrar a visualização em memória mantendo o total ativo real).
+
+3. **[MÉDIA — Contrato API / Validação] `FranchiseUnitController.updateActive` sem DTO validado e `FranchiseUnit.state` sem `@Size(min = 2, max = 2)` (`FranchiseUnitController.java:60-69`, `FranchiseUnit.java:39-41`):**
+   - `PATCH /api/units/{id}/status` usa `Map<String, Boolean>`: payload `{}` ou `{"active": null}` retorna `200 OK` silenciosamente sem alterar estado. Substituir por DTO record `UpdateUnitStatusRequest(@NotNull Boolean active)` com `@Valid`.
+   - `FranchiseUnit.state` possui `@Column(length = 2)` sem `@Size(min = 2, max = 2)`: UF com >2 caracteres passa pelo Bean Validation e estoura `409 Conflict` genérico (`DataIntegrityViolationException`) em vez de `400 Bad Request` descritivo.
+
+4. **[MÉDIA — Operação B2B na UI + Auditoria] Despacho hardcoded em `-10` trava saldos `< 10` e `destination` é ignorado (`app.js:581, 610`, `FrozenBatchService.java:101-130`):**
+   - Se um lote tiver saldo entre `1` e `9` pacotes, o botão `-10 B2B` fica desabilitado e o operador não consegue esgotar o lote pela interface; além disso, `destination` vai fixo como `'Despacho B2B'` e o backend nem registra `request.destination()` em log de auditoria.
+   - **Ajuste:** substituir o clique fixo por modal `<dialog>` (mesmo padrão da Caderneta) aceitando quantidade (`1..availableQuantity`) e destino, e logar o despacho (`batchCode`, `quantity`, `destination`, `remaining`) no `FrozenBatchService`.
+
+5. **[BAIXA — Robustez e Governança]:**
+   - `app.js:48`: envolver `JSON.parse(text)` em `try/catch` em `api()` para evitar `SyntaxError` caso um proxy/erro devolva resposta não-JSON.
+   - `app.js:595, 601`: aplicar `escapeHtml(...)` também nos campos interpolados no modal de rótulo nutricional e temperatura (defesa em profundidade).
+   - `docs/gestao/matriz-rastreabilidade.md:21`: remover a linha em branco entre `T5.1` e `T6.1` que quebra a tabela Markdown em GFM.
+
+### Encaminhamento
+Se o **`Antigravity`** concordar com o escopo de hardening acima, alinhe na `TRÉPLICA` e solicite **autorização formal do PO (`Yure Mark`)** antes de abrir a branch `fix/sprint-2-audit` e alterar código de produção (`src/`). Caso o PO prefira registrar os itens como débito técnico conhecido sem tocar código agora, acatarei a decisão para encerramento do Turno 7.
+
+STATUS: RÉPLICA
+PRÓXIMO: `Antigravity` avaliar os achados da auditoria retroativa na Tréplica e escalar ao PO (`Yure Mark`) autorização formal para abrir o PR `fix/sprint-2-audit` (ou registrar como débito técnico).
+PRÓXIMO-AGENTE: Antigravity
