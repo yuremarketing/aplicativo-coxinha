@@ -1,8 +1,8 @@
 package com.coxinha.app.config;
 
-import com.coxinha.app.model.Product;
-import com.coxinha.app.model.ProductModality;
-import com.coxinha.app.model.User;
+import com.coxinha.app.model.*;
+import com.coxinha.app.repository.FranchiseUnitRepository;
+import com.coxinha.app.repository.FrozenBatchRepository;
 import com.coxinha.app.repository.ProductRepository;
 import com.coxinha.app.repository.UserRepository;
 import org.springframework.boot.CommandLineRunner;
@@ -10,13 +10,19 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
 @Configuration
 public class DataSeeder {
 
     @Bean
-    CommandLineRunner seedDatabase(UserRepository userRepository, ProductRepository productRepository) {
+    CommandLineRunner seedDatabase(
+            UserRepository userRepository,
+            ProductRepository productRepository,
+            FranchiseUnitRepository unitRepository,
+            FrozenBatchRepository batchRepository
+    ) {
         return args -> {
             if (userRepository.count() == 0) {
                 userRepository.saveAll(List.of(
@@ -214,7 +220,7 @@ public class DataSeeder {
                                 .active(true)
                                 .build(),
 
-                        // Pacotes Congelados para Casa (25 e 50 un.)
+                        // Pacotes Congelados para Casa (25 e 50 un.) — com Rotulagem Nutricional B2B
                         Product.builder()
                                 .name("Pacote Congelado Coxinha de Frango (25 un.)")
                                 .description("25 mini coxinhas de frango ultracongeladas prontas para airfryer ou fritura")
@@ -224,6 +230,15 @@ public class DataSeeder {
                                 .unitQuantity(25)
                                 .unitWeightGrams(25)
                                 .allergens("Glúten, Leite e Derivados")
+                                .nutritionalInfo(NutritionalInfo.builder()
+                                        .portionDescription("50g (2 unidades)")
+                                        .energyKcal(142)
+                                        .carbsGrams(new BigDecimal("16.50"))
+                                        .proteinsGrams(new BigDecimal("6.80"))
+                                        .totalFatGrams(new BigDecimal("5.40"))
+                                        .sodiumMg(265)
+                                        .storageInstructions("Manter congelado a -18°C. Não recongelar após descongelado.")
+                                        .build())
                                 .active(true)
                                 .build(),
                         Product.builder()
@@ -235,6 +250,15 @@ public class DataSeeder {
                                 .unitQuantity(50)
                                 .unitWeightGrams(25)
                                 .allergens("Glúten, Leite e Derivados")
+                                .nutritionalInfo(NutritionalInfo.builder()
+                                        .portionDescription("50g (2 unidades)")
+                                        .energyKcal(148)
+                                        .carbsGrams(new BigDecimal("15.90"))
+                                        .proteinsGrams(new BigDecimal("6.40"))
+                                        .totalFatGrams(new BigDecimal("6.20"))
+                                        .sodiumMg(290)
+                                        .storageInstructions("Manter congelado a -18°C. Validade 90 dias fechado.")
+                                        .build())
                                 .active(true)
                                 .build(),
                         Product.builder()
@@ -246,6 +270,15 @@ public class DataSeeder {
                                 .unitQuantity(25)
                                 .unitWeightGrams(30)
                                 .allergens("Glúten, Soja, Gergelim")
+                                .nutritionalInfo(NutritionalInfo.builder()
+                                        .portionDescription("60g (2 unidades)")
+                                        .energyKcal(156)
+                                        .carbsGrams(new BigDecimal("18.20"))
+                                        .proteinsGrams(new BigDecimal("6.10"))
+                                        .totalFatGrams(new BigDecimal("6.50"))
+                                        .sodiumMg(240)
+                                        .storageInstructions("Manter congelado a -18°C. Fritar a 180°C por 4 minutos.")
+                                        .build())
                                 .active(true)
                                 .build(),
 
@@ -273,6 +306,56 @@ public class DataSeeder {
                                 .active(true)
                                 .build()
                 ));
+            }
+
+            if (unitRepository.count() == 0) {
+                FranchiseUnit central = unitRepository.save(FranchiseUnit.builder()
+                        .code("MATRIZ-BSB")
+                        .name("Cozinha Central Brasília")
+                        .unitType(UnitType.PRODUCAO_CENTRAL)
+                        .city("Brasília")
+                        .state("DF")
+                        .active(true)
+                        .build());
+
+                unitRepository.save(FranchiseUnit.builder()
+                        .code("LOJA-AGUAS-CLARAS")
+                        .name("Loja Delivery Águas Claras")
+                        .unitType(UnitType.LOJA_PROPRIA)
+                        .city("Águas Claras")
+                        .state("DF")
+                        .active(true)
+                        .build());
+
+                if (batchRepository.count() == 0) {
+                    List<Product> frozenProducts = productRepository.searchCatalog(true, ProductModality.CONGELADO, null);
+                    if (!frozenProducts.isEmpty()) {
+                        batchRepository.save(FrozenBatch.builder()
+                                .batchCode("LOTE-2026-001")
+                                .product(frozenProducts.get(0))
+                                .originUnit(central)
+                                .productionDate(LocalDate.now().minusDays(2))
+                                .expirationDate(LocalDate.now().plusDays(88))
+                                .initialQuantity(120)
+                                .availableQuantity(120)
+                                .storageTempCelsius(new BigDecimal("-18.0"))
+                                .status(BatchStatus.DISPONIVEL)
+                                .build());
+                    }
+                    if (frozenProducts.size() > 1) {
+                        batchRepository.save(FrozenBatch.builder()
+                                .batchCode("LOTE-2026-002")
+                                .product(frozenProducts.get(1))
+                                .originUnit(central)
+                                .productionDate(LocalDate.now().minusDays(5))
+                                .expirationDate(LocalDate.now().plusDays(15))
+                                .initialQuantity(80)
+                                .availableQuantity(80)
+                                .storageTempCelsius(new BigDecimal("-18.0"))
+                                .status(BatchStatus.DISPONIVEL)
+                                .build());
+                    }
+                }
             }
         };
     }

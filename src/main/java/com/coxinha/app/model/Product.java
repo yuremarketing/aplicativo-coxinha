@@ -53,6 +53,9 @@ public class Product {
 
     private String allergens;
 
+    @Embedded
+    private NutritionalInfo nutritionalInfo;
+
     @Builder.Default
     private Boolean active = true;
 

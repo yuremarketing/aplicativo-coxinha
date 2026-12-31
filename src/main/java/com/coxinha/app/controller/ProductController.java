@@ -1,5 +1,7 @@
 package com.coxinha.app.controller;
 
+import com.coxinha.app.dto.NutritionLabelResponse;
+import com.coxinha.app.exception.BusinessException;
 import com.coxinha.app.exception.ResourceNotFoundException;
 import com.coxinha.app.model.Product;
 import com.coxinha.app.model.ProductModality;
@@ -42,6 +44,16 @@ public class ProductController {
     public Product findById(@PathVariable Long id) {
         return productRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Produto não encontrado com id: " + id));
+    }
+
+    @GetMapping("/{id}/nutrition-label")
+    @Operation(summary = "Consultar rotulagem nutricional B2B (ANVISA) de um produto")
+    public NutritionLabelResponse getNutritionLabel(@PathVariable Long id) {
+        Product product = findById(id);
+        if (product.getNutritionalInfo() == null) {
+            throw new BusinessException("O produto '" + product.getName() + "' não possui tabela nutricional cadastrada.");
+        }
+        return NutritionLabelResponse.from(product);
     }
 
     @PostMapping
