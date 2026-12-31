@@ -29,6 +29,8 @@ class WebUiStaticAssetsTest {
         String html = indexResult.getResponse().getContentAsString(StandardCharsets.UTF_8);
         assertTrue(html.contains("Coxinha Delivery — Painel Operacional"));
         assertTrue(html.contains("Caderneta de Pendura"));
+        assertTrue(html.contains("id=\"form-login\""));
+        assertTrue(html.contains("autocomplete=\"current-password\""));
 
         mockMvc.perform(get("/css/styles.css"))
                 .andExpect(status().isOk())
@@ -36,6 +38,7 @@ class WebUiStaticAssetsTest {
 
         mockMvc.perform(get("/js/app.js"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("/api/products")));
+                .andExpect(content().string(containsString("/api/products")))
+                .andExpect(content().string(containsString("/api/auth/login")));
     }
 }

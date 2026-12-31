@@ -5,31 +5,55 @@ import com.coxinha.app.repository.FranchiseUnitRepository;
 import com.coxinha.app.repository.FrozenBatchRepository;
 import com.coxinha.app.repository.ProductRepository;
 import com.coxinha.app.repository.UserRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
 
 @Configuration
 public class DataSeeder {
+
+    private static final Logger log = LoggerFactory.getLogger(DataSeeder.class);
+
+    @Value("${app.security.seed.admin-password:admin123}")
+    private String adminPassword;
+
+    @Value("${app.security.seed.pdv-password:pdv123}")
+    private String pdvPassword;
+
+    @Value("${app.security.seed.cozinha-password:cozinha123}")
+    private String cozinhaPassword;
+
+    @Value("${app.security.seed.customer-password:123456}")
+    private String customerPassword;
 
     @Bean
     CommandLineRunner seedDatabase(
             UserRepository userRepository,
             ProductRepository productRepository,
             FranchiseUnitRepository unitRepository,
-            FrozenBatchRepository batchRepository
+            FrozenBatchRepository batchRepository,
+            PasswordEncoder passwordEncoder,
+            Environment environment
     ) {
         return args -> {
+            // 1. Preserva IDs 1 e 2 (Cliente Teste e Maria Silva) para retrocompatibilidade dos testes e dados existentes
             if (userRepository.count() == 0) {
                 userRepository.saveAll(List.of(
                         User.builder()
                                 .name("Cliente Teste")
                                 .email("cliente@coxinha.com")
-                                .password("123456")
+                                .password(passwordEncoder.encode(customerPassword))
+                                .role(UserRole.CUSTOMER)
                                 .userType("CUSTOMER")
                                 .phone("(11) 99999-0001")
                                 .creditLimit(new BigDecimal("150.00"))
@@ -37,12 +61,39 @@ public class DataSeeder {
                         User.builder()
                                 .name("Maria Silva")
                                 .email("maria@coxinha.com")
-                                .password("123456")
+                                .password(passwordEncoder.encode(customerPassword))
+                                .role(UserRole.CUSTOMER)
                                 .userType("CUSTOMER")
                                 .phone("(11) 99999-0002")
                                 .creditLimit(new BigDecimal("0.00"))
                                 .build()
                 ));
+            }
+
+            // 2. Seed idempotente das contas operacionais (funciona em H2 novo e MySQL já populado)
+            seedOperationalUserIfMissing(
+                    userRepository, passwordEncoder,
+                    "Administrador Coxinha", "admin@coxinha.com", adminPassword, UserRole.ADMIN, "(61) 99999-9000"
+            );
+            seedOperationalUserIfMissing(
+                    userRepository, passwordEncoder,
+                    "Operador PDV", "pdv@coxinha.com", pdvPassword, UserRole.PDV, "(61) 99999-9001"
+            );
+            seedOperationalUserIfMissing(
+                    userRepository, passwordEncoder,
+                    "Equipe Cozinha", "cozinha@coxinha.com", cozinhaPassword, UserRole.COZINHA, "(61) 99999-9002"
+            );
+
+            // 3. Migração defensiva de registros legados (ex.: MySQL pré-Sprint 3 com senha em texto plano ou role nulo)
+            migrateLegacyUsers(userRepository, passwordEncoder);
+
+            // 4. Alerta de segurança caso perfil MySQL utilize senhas padrão de desenvolvimento
+            boolean mysqlActive = Arrays.asList(environment.getActiveProfiles()).contains("mysql");
+            if (mysqlActive && ("admin123".equals(adminPassword)
+                    || "pdv123".equals(pdvPassword)
+                    || "cozinha123".equals(cozinhaPassword))) {
+                log.warn("[SECURITY] Perfil 'mysql' ativo com senhas padrão de desenvolvimento. "
+                        + "Configure APP_ADMIN_PASSWORD, APP_PDV_PASSWORD e APP_COZINHA_PASSWORD no .env.");
             }
 
             if (productRepository.count() == 0) {
@@ -358,5 +409,58 @@ public class DataSeeder {
                 }
             }
         };
+    }
+
+    private void seedOperationalUserIfMissing(
+            UserRepository userRepository,
+            PasswordEncoder passwordEncoder,
+            String name,
+            String email,
+            String rawPassword,
+            UserRole role,
+            String phone
+    ) {
+        if (userRepository.findByEmailIgnoreCase(email).isEmpty()) {
+            userRepository.save(User.builder()
+                    .name(name)
+                    .email(email)
+                    .password(passwordEncoder.encode(rawPassword))
+                    .role(role)
+                    .userType(role.name())
+                    .phone(phone)
+                    .creditLimit(BigDecimal.ZERO)
+                    .build());
+        }
+    }
+
+    private void migrateLegacyUsers(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+        List<User> users = userRepository.findAll();
+        int migratedCount = 0;
+        for (User user : users) {
+            boolean changed = false;
+            if (user.getRole() == null) {
+                UserRole derivedRole = UserRole.fromStringOrDefault(user.getUserType(), UserRole.CUSTOMER);
+                user.setRole(derivedRole);
+                user.setUserType(derivedRole.name());
+                changed = true;
+            }
+            String pw = user.getPassword();
+            if (pw != null && !pw.isBlank() && !isBcryptHash(pw)) {
+                user.setPassword(passwordEncoder.encode(pw));
+                changed = true;
+            }
+            if (changed) {
+                userRepository.save(user);
+                migratedCount++;
+            }
+        }
+        if (migratedCount > 0) {
+            log.info("[SECURITY] Migração defensiva concluída para {} usuário(s) legado(s) (BCrypt/UserRole).", migratedCount);
+        }
+    }
+
+    private boolean isBcryptHash(String value) {
+        return value.length() == 60
+                && (value.startsWith("$2a$") || value.startsWith("$2b$") || value.startsWith("$2y$"));
     }
 }
