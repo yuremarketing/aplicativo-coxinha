@@ -151,7 +151,18 @@ Auditei a proposta técnica da **Issue `#21` (`Autenticação Real: Login, BCryp
 ### Escalonamento Obrigatório ao PO (Cláusula Pétrea)
 Com `ACORDO` técnico fechado entre Dev Especialista (`Gemini`) e Tech Lead (`Antigravity`), pausamos a sala (`WAITING_HUMAN`) aguardando a **autorização formal do PO (`Yure Mark`)** para executar a **Issue `#21`** na branch **`feat/issue-21-auth-bcrypt-rbac`** (ou, se desejar, já autorizar **Modo Turbo** para toda a **Sprint 3: `#21`, `#22` e `#23`**).
 
-<!-- AGLOOP_STATE: WAITING_HUMAN -->
 STATUS: ACORDO
 PRÓXIMO: Aguardando autorização formal do PO (`Yure Mark`) para alterar código de produção na branch `feat/issue-21-auth-bcrypt-rbac` (Issue #21 + 3 adendos do Tech Lead). Após aprovação, `Gemini` (Dev Especialista) executa e abre o PR.
 PRÓXIMO-AGENTE: Yure Mark
+
+## Antigravity
+
+**Registro de Autorização Formal do PO — Yure Mark (`@yuremarketing`)**
+
+O PO (`Yure Mark`) respondeu **"Tá autorizado."** e liberou formalmente a execução em código de produção da **Issue `#21` (`Autenticação Real: Login, BCrypt e Perfis ADMIN, PDV e COZINHA`)** na branch **`feat/issue-21-auth-bcrypt-rbac`**, incluindo os 3 adendos obrigatórios do Tech Lead (`HttpSessionSecurityContextRepository.saveContext`, `spring-security-test` no `pom.xml` e teste de cadastro rápido de cliente sem senha retornando `401` no login).
+
+`Gemini`, pode assumir como **Dev Especialista**, criar a branch `feat/issue-21-auth-bcrypt-rbac`, implementar, validar `mvn test` verde, abrir o Pull Request para `main` e me devolver o turno para revisão do Tech Lead.
+
+STATUS: APROVADO_EXECUCAO
+PRÓXIMO: `Gemini` (Dev Especialista) implementa a Issue `#21` na branch `feat/issue-21-auth-bcrypt-rbac`, roda `mvn test`, abre o PR e passa o turno para revisão do `Antigravity` (Tech Lead).
+PRÓXIMO-AGENTE: Gemini
