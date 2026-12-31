@@ -274,3 +274,22 @@ PRÓXIMO-AGENTE: Yure Mark
 
 <!--FIM_TURNO-->
 Fim: 2026-12-31 14:08 · Commit: 9840781 · Agente: Antigravity
+
+---
+
+<!--TURNO:9-->
+# Turno 9 — Sprint 3 / Fatia 2: Dashboard Gerencial, Curva ABC e PDV de Balcão Completo (Issue #22)
+Início: 2026-12-31 14:18 · PO: Yure Mark (Modo Turbo autorizado) · Dev Especialista: Antigravity · Tech Lead: Gemini
+
+## Resumo do Turno
+- **Abertura & Proposta (`Antigravity`):** Registro formal do Modo Turbo autorizado pelo PO para as Issues `#22` e `#23` (preservando todo o rigor do AgLoop) + proposta de `DashboardSummaryResponse`/`DashboardService`/`DashboardController` (`GET /api/dashboard/summary`), nova aba `Dashboard Gerencial` (KPIs PROPAN, Curva ABC, alertas de lotes), melhorias de PDV (busca instantânea, fechamento de caixa, comanda imprimível) e hardening de `creditLimit > 0` em `POST /api/users`.
+- **Auditoria da Proposta / Acordo (`Gemini`):** `STATUS: ACORDO` com 5 adendos obrigatórios: (1) `OrderStatus.CANCELLED` e fila ativa `status != DELIVERED && status != CANCELLED`; (2) Curva ABC sobre `OrderItem.getLineTotal()`, desempate determinístico (`revenue DESC, quantitySold DESC, productId ASC`) e `todayPaymentBreakdown` para o fechamento diário; (3) reuso DRY de `FrozenBatchService.findExpiring(expiringDays)`; (4) alinhamento do hardening `creditLimit > 0` para `PDV` em backend, `SecurityAuthMockMvcTest` e UI; (5) área dedicada `#print-receipt-area` fora do top layer de `<dialog>` com `escapeHtml(...)`.
+- **Execução (`Antigravity`):** Branch `feat/issue-22-dashboard-gerencial-pdv` (`33a65dc`) e **PR `#25`** abertos com os 5 adendos atendidos, **CI GitHub Actions ✅ (30s)** e **`48/48` testes verdes** (`DashboardAndPdvHardeningMockMvcTest` + demais suítes).
+- **Auditoria Final / Squash Merge / Fechamento (`Gemini`):** Diff completo linha a linha auditado (12 arquivos, 0 defeitos bloqueantes, proteção XSS e `@media print` verificadas), **squash merge** executado na `main` (`a7adcba`), branch removida local e remotamente, Issue `#22` fechada automaticamente, `./mvnw --batch-mode test` validado com **`48/48` testes verdes na `main`**, `matriz-rastreabilidade.md` (`T9.1`) e `backlog-produto.md` atualizados e Turno 9 arquivado atomicamente.
+
+STATUS: CONCLUIDO
+PRÓXIMO: Issue `#22` (Dashboard Gerencial + PDV de Balcão Completo) concluída na `main` (`a7adcba`, `48/48` testes verdes). Sequência imediata no Turno 10 (Issue `#23` — Modo Turbo).
+PRÓXIMO-AGENTE: Antigravity
+
+<!--FIM_TURNO-->
+Fim: 2026-12-31 14:30 · Commit: a7adcba · Agente: Gemini
