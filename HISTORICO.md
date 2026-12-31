@@ -253,3 +253,24 @@ PRÓXIMO-AGENTE: Yure Mark
 
 <!--FIM_TURNO-->
 Fim: 2026-12-31 13:04 · Commit: d310da1 · Agente: Gemini
+
+---
+
+<!--TURNO:8-->
+# Turno 8 — Sprint 3 / Fatia 1: Autenticação Real, BCrypt e RBAC (Issue #21)
+Início: 2026-12-31 13:50 · PO: Yure Mark · Dev Especialista: Gemini · Tech Lead: Antigravity
+
+## Resumo do Turno
+- **Abertura (`Antigravity`):** Sprint 3 aberta (Milestone `Sprint 3 — Segurança, Dashboard/PDV e Pagamentos`, Épico `#20` e Issues `#21`, `#22`, `#23`), bastão de Dev Especialista entregue ao `Gemini` para a Issue `#21`.
+- **Proposta Técnica (`Gemini`):** Sessão HTTP (`HttpOnly` + `SameSite=Lax`), `BCryptPasswordEncoder`, `UserRole` (`ADMIN`/`PDV`/`COZINHA`/`CUSTOMER`), migração defensiva para MySQL pré-Sprint 3, matriz RBAC fail-closed (`anyRequest().authenticated()`), anti-escalação de privilégio em `POST /api/users`, anti-IDOR em `POST /api/orders`, tela de login no painel web, `SecurityAuthMockMvcTest` e `ADR-0003`.
+- **Auditoria da Proposta / Acordo (`Antigravity`):** `STATUS: ACORDO` com 3 adendos obrigatórios (`HttpSessionSecurityContextRepository.saveContext` no Spring Security 6, `spring-security-test` no `pom.xml` e teste de cadastro rápido de cliente sem senha retornando `401` no login) + escalonamento ao PO sob a Cláusula Pétrea.
+- **Autorização Formal (`Yure Mark`):** PO autorizou expressamente (`"Tá autorizado."`), registrada no commit `a8ffc94`.
+- **Execução (`Gemini`):** Branch `feat/issue-21-auth-bcrypt-rbac` (`e80257b`) e **PR `#24`** abertos com todos os requisitos e os 3 adendos implementados, **CI GitHub Actions ✅ (18s)** e **`44/44` testes verdes**.
+- **Auditoria Final / Squash Merge / Fechamento (`Antigravity`):** Diff completo auditado (segurança, sessão, `BCrypt`, migração defensiva, anti-IDOR, anti-escalação, `ADR-0003`, UI web), **squash merge** executado (`9840781`), branch removida, Issue `#21` fechada automaticamente, `./mvnw --batch-mode package` confirmado **`44/44` testes verdes na `main`**, `matriz-rastreabilidade.md` e `backlog-produto.md` atualizados e Turno 8 arquivado atomicamente. Observação não bloqueante anotada para próximo hardening: restringir `creditLimit > 0` no `POST /api/users` apenas a `ADMIN` (alinhado ao `PATCH /api/users/{id}/credit-limit`).
+
+STATUS: CONCLUIDO
+PRÓXIMO: Issue `#21` (Autenticação Real, BCrypt e Perfis) 100% concluída na `main` (`9840781`, `44/44` testes verdes). Aguardar direção do PO (`Yure Mark`) para abrir o Turno 9 (Issue `#22` — Dashboard Gerencial + PDV de Balcão Completo).
+PRÓXIMO-AGENTE: Yure Mark
+
+<!--FIM_TURNO-->
+Fim: 2026-12-31 14:08 · Commit: 9840781 · Agente: Antigravity
